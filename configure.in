@@ -122,7 +122,7 @@ fi
 ## check for MMX support
 
 AC_MSG_CHECKING(for MMX intruction set)
-	AC_COMPILE_IFELSE([asm ("movq 0, %mm0");],
+	AC_COMPILE_IFELSE([AC_LANG_PROGRAM(,[asm ("movq 0, %mm0");])],
 		AC_DEFINE(HAVE_MMX_SUPPORT, 1, [Define to 1 if MMX assembly is available.])
 	    AC_MSG_RESULT(yes),
         AC_MSG_RESULT(no))
