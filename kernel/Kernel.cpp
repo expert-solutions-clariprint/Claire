@@ -1569,7 +1569,7 @@ void ClaireAllocation::init() {
   if(mem_auto) alertFree = maxList0 + 7 * maxSize / 10;
   else alertFree = maxList0 + 5 * maxSize / 6;
   statusGC = 0;              // we like GC, don't we ?
-  memset(ClRes->sTable, 0, 4 * (maxHash + 1)); //for (i=0; i <= maxHash; i++) ClRes->sTable[i] = NULL;
+  memset(ClRes->sTable, 0, sizeof(symbol*) * (maxHash + 1)); //for (i=0; i <= maxHash; i++) ClRes->sTable[i] = NULL;
   hashMask = ((1ul << (log2up(maxHash) - 1)) - 1);
   // initialization of the Chunk allocation mechanisms: entryList and chained lists (FOLLOW,PREVIOUS)
   //<sb> no known free chunck of size i (< logList) at startup
@@ -2165,6 +2165,7 @@ CL_INT ClaireAllocation::mergeRight(CL_INT a, CL_INT b, CL_INT size) {
        if (follow != NOTHING)
          ADRTOPOIN(follow)[PREVIOUS] = previous;}
   *ADRTOPOIN(a) *= 2;
+  *ADRTOPOIN(b) = 0; // poison absorbed chunk header (stale OIDs must not mark it)
   return freeLoop(a);}
 
 // symetrical: b is the new one
@@ -2180,6 +2181,7 @@ CL_INT ClaireAllocation::mergeLeft(CL_INT a, CL_INT b, CL_INT size) {
        if (follow != NOTHING)
            ADRTOPOIN(follow)[PREVIOUS] = previous;}
   *aa *= 2;
+  *ADRTOPOIN(b) = 0; // poison absorbed chunk header (stale OIDs must not mark it)
   return freeLoop(a);}
 
 
@@ -2209,6 +2211,12 @@ void ClaireAllocation::freeString(char *s)
 { if CLMEM(s)
    {CL_UNSIGNED x = POINTOADR(s) - 3; //<sb> -2 for buffer string
     freeChunk(x);}}
+
+// free the allocation header of an object/import (OID points to payload)
+void ClaireAllocation::freeObjectHeader(OID n)
+{ CL_INT h = ADR(n) - 1;
+  if (SIZE(n) < OPTIMIZE) freeObject(h);
+  else if ((CL_UNSIGNED)(h - CmemoryAdr) < (CL_UNSIGNED)maxList) freeChunk(h); }
 
 
 /*********************************************************************/
@@ -2463,6 +2471,7 @@ markany:
   if (CTAG(n) != OBJ_CODE || SIZE(n) <= 0) return;
 themark:
   if (CTAG(n) != OBJ_CODE || SIZE(n) <= 0) return;
+  if (Cmemory[ADR(n) - CmemoryAdr] == NOTHING) return; // freed chunk
   ClaireAny *x = OBJECT(ClaireAny, n);
   if (x == probe) {
 #ifdef __LP64__
@@ -2645,33 +2654,47 @@ void ClaireAllocation::kill(OID n)
   {
   from_kill_I = 1;
    ClaireAny *x = OBJECT(ClaireAny,n);
-   CL_INT i = ADR(n);
    ClaireClass *c = x->isa;
    if (c == Kernel._list || c == Kernel._set || c == Kernel._tuple)
-        {CL_INT u =  POINTOADR(((bag*)x)->content); //<sb> fix was: POINTOADR(x) - 3;
-          if (SIZE(u) < OPTIMIZE) freeObject(u);
-          else freeChunk(u);
-          freeObject(i);}
+        {OID *ct = ((bag*)x)->content;
+         if (ct != NULL) {
+           CL_INT u = POINTOADR(ct);
+           CL_INT csize = *((CL_INT*)ct);
+           if (csize < OPTIMIZE) freeObject(u);
+           else freeChunk(u);
+         }
+         freeObjectHeader(n);}
    else if (c == Kernel._string)
         {freeString((char *) ((ClaireImport *) x)->value);
-         //freeObject(i);
-         }
+         freeObjectHeader(n);}
    else if INHERIT(c,Kernel._freeable_object) {         //<sb>
        list* l = Kernel._freeable_object->instances;
        delete_bag(l,n);
        (*Kernel.free_I)(n); }
    else if INHERIT(c,Kernel._cl_import)          // v3.2.40
-        {//(*Kernel.free_I)(n);                 // this allows to free the memory for the import
-         freeObject(i);}                      // free the OID = import container
+        {freeObjectHeader(n);}                // free the OID = import container
    else if (c == Kernel._array)
-         freeChunk(i);
+         freeChunk(ADR(n) - 1);
    else if (c == Kernel._symbol)
          {symbol *s = ((symbol *) x);
-          ClRes->sTable[s->module_I->hash(s->name)] = NULL;
-          freeObject(i);}
+          CL_INT idx = s->module_I->hash(s->name);
+          while (idx < maxHash && ClRes->sTable[idx] != NULL &&
+                 ClRes->sTable[idx] != s) idx++;
+          if (idx < maxHash && ClRes->sTable[idx] == s) {
+            ClRes->sTable[idx] = NULL;
+            CL_INT j = idx + 1;
+            while (j < maxHash && ClRes->sTable[j] != NULL) {
+              symbol *entry = ClRes->sTable[j];
+              ClRes->sTable[j] = NULL;
+              CL_INT k = entry->module_I->hash(entry->name);
+              while (k < maxHash && ClRes->sTable[k] != NULL) k++;
+              if (k < maxHash) ClRes->sTable[k] = entry;
+              j++;
+            }
+          }
+          freeObjectHeader(n);}
    else { ASSERT((INHERIT(c,Kernel._object) || INHERIT(c,Kernel._type)));
-          if (SIZE(n) < OPTIMIZE) freeObject(i);
-          else if (i < maxList) freeChunk(i);}
+          freeObjectHeader(n);}
   from_kill_I = 0;
     }
   }
@@ -7475,10 +7498,10 @@ CL_UNSIGNED module::hash(register char *s)
 // this method embodies the strategy for looking in upper modules (namespace inheritance)
 symbol *module::lookup(char *nm)
 {CL_INT i = hash(nm);
-   while ((ClRes->sTable[i] != NULL) &&
+   while (i < ClAlloc->maxHash && (ClRes->sTable[i] != NULL) &&
           ((this != ClRes->sTable[i]->module_I) ||
            (equal_string(nm,ClRes->sTable[i]->name) == CFALSE))) i++;
-   if (i == ClAlloc->maxHash) Cerror(12,0,0);
+   if (i >= ClAlloc->maxHash) Cerror(12,0,0);
    symbol *cur = ClRes->sTable[i];
    if (cur != NULL || this == claire.it) return cur;   // v3.2.38 - Thanks to FXJ !
    else return part_of->lookup(nm); }
@@ -7565,7 +7588,7 @@ CL_EXPORT void symbolDebug(symbol *s)
 // def, which is NULL for private symbols and the definition (owner) for other symbols
 symbol *symbol::make(char *name, module *ns, module *def)
 {CL_INT i = ns->hash(name);
-   while ((ClRes->sTable[i] != NULL) &&
+   while (i < ClAlloc->maxHash && (ClRes->sTable[i] != NULL) &&
           ((ns != ClRes->sTable[i]->module_I) ||
            (equal_string(name,ClRes->sTable[i]->name) == CFALSE))) i++;
    if (i >= ClAlloc->maxHash)
@@ -7650,9 +7673,10 @@ CL_EXPORT symbol *gensym_string (char *s)
 // useful to represent a symbol with an integer
 CL_EXPORT CL_INT integer_I_symbol (symbol *s)
 { CL_INT i = s->module_I->hash(s->name);
-   while ((ClRes->sTable[i] != NULL) &&
+   while (i < ClAlloc->maxHash && (ClRes->sTable[i] != NULL) &&
           ((s->module_I != ClRes->sTable[i]->module_I) ||
            (equal_string(s->name,ClRes->sTable[i]->name) == CFALSE))) i++;
+   if (i >= ClAlloc->maxHash) Cerror(12,0,0);
    return i;}
 
 

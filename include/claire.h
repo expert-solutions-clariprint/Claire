@@ -567,6 +567,7 @@ public:
  CL_INT mergeRight(CL_INT a, CL_INT b, CL_INT size);
  CL_INT mergeLeft(CL_INT a, CL_INT b, CL_INT size);
  void freeObject(CL_INT n);
+ void freeObjectHeader(OID n);
  void freeString(char *s);
 
  void markHash();                // mark the content of the hash table
