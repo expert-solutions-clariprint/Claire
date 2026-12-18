@@ -1547,6 +1547,10 @@ void ClaireAllocation::init() {
   CHECKED_ALLOC(ClRes->hafStack, double*, maxHist) // address part of the stack
   CHECKED_ALLOC(ClRes->hvfStack, double, maxHist) // value part of the stack
   CHECKED_ALLOC(gcStack, ClaireAny*, maxGC) // GC stack  (v 3.2.38)
+  gcStack[0] = NULL;
+  CHECKED_ALLOC(markWork, OID, 1024) // separate GC mark worklist
+  markWorkTop = 0;
+  markWorkSize = 1024;
   CHECKED_ALLOC(CmemoryAlloc, OID, maxSize0+2) // GC stack  (v 3.2.38)
   Cmemory = CmemoryAlloc;
   Cmemory++;
@@ -1642,6 +1646,7 @@ CL_EXPORT CL_INT freeClaire() {
   free(ClEnv->handlers);
   free(CmemoryAlloc);
   free(ClAlloc->gcStack);
+  free(ClAlloc->markWork);
   free(ClRes->hvfStack);
   free(ClRes->hafStack);
   free(ClRes->hvoStack);
@@ -2223,8 +2228,9 @@ void ClaireAllocation::gc(char *cause) {
   msec(tgc);
   consumed_exec += (tgc - origin_exec);
    if(sampling) sample_once();
-  inside_gc++;
   if (statusGC == 2) Cerror(27,0,0);                                     // v3.1.12  -> no GC allowed !
+  inside_gc++;
+  markWorkTop = 0;
   delayedThings = 1; //<sb> use a flag instead of PUSH for things -> reduce recursivity / preserve stack
   if(inside_gc == 1) markFreeableContainer(); //<sb> have to be the first marked entity!
   markHash();
@@ -2387,21 +2393,35 @@ void ClaireAllocation::markHash() {
       MARK(x->value) }}}
 
   
+// push an object on the GC mark worklist (used to avoid growing gcStack)
+void ClaireAllocation::pushMark(OID n) {
+  if (CTAG(n) != OBJ_CODE) return;
+  if (markWorkTop >= markWorkSize) {
+    CL_INT newSize = markWorkSize * 2;
+    OID *p = (OID*)realloc(markWork, newSize * sizeof(OID));
+    if (p == 0) CL_error_alloc();
+    markWork = p;
+    markWorkSize = newSize;
+  }
+  markWork[markWorkTop++] = n;
+}
+
 // mark the items in the various stacks
 void ClaireAllocation::markStack() {
  CL_INT i;
  for (i=0; i < ClEnv->index; i++)
    {CL_UNSIGNED oid = ClEnv->stack[i];
   if CLMEM((oid << ADDRTRANS)) MARK(oid)}
- i= 0;
- while (i < index)
+ for (i=1; i < index; i++)
     {ClaireAny *x = gcStack[i];
-    if CLMEM(x) MARK(_oid_(x));
-    i++; } //<sb> use CLMEM to check that the address is OK
+    if CLMEM(x) MARK(_oid_(x)); } //<sb> use CLMEM to check that the address is OK
  for (i=1; i <= ClRes->oIndex; i++)
     { ClaireObject *x = ClRes->hvoStack[i];
       if (x) MARK(_oid_(x)) }      // v3.3.28: MARKCELL + markObject !
- for (i=1; i <= ClRes->iIndex; i++) MARK(ClRes->hviStack[i])}      // CL_INT or ANY !
+ for (i=1; i <= ClRes->iIndex; i++) MARK(ClRes->hviStack[i]);      // CL_INT or ANY !
+ while (markWorkTop > 0)
+    { OID n = markWork[--markWorkTop];
+      MARK(n) }}
 
 
 
@@ -2506,8 +2526,8 @@ themark:
           if (z != 0) {
             c = (ClaireClass*)sl->srange;
             // we need to go through mark to perform the MARKCELL routine ! (v3.1.04)
-            if (c == Kernel._object) GC_ANY((ClaireAny*)z);
-            else if (c == Kernel._any) GC_ANY(OBJECT(ClaireAny, z));
+            if (c == Kernel._object) pushMark(_oid_((ClaireAny*)z));
+            else if (c == Kernel._any) pushMark(z);
             else if (c == Kernel._string) {
               char* s = (char*)z;
               if CLMEM(s) { // a CLAIRE string
@@ -3911,6 +3931,26 @@ void ClaireHandler::catchIt()
   ClEnv->cout = ecout;           //<sb> restore output on error
   ClAlloc->currentNew = NULL; } //<sb> ensure no tmp alloc if an alloc error occur!
 
+// restore the GC stack after a normal completion (used by ERROR_FREE).
+// Only the handler's own ecout protection is removed: GC protections pushed
+// by the try body (for example returned/allocated values) must be preserved.
+void ClaireHandler::release()
+{ if (ClAlloc->index > gIndex) {
+    for (CL_INT i = gIndex + 1; i < ClAlloc->index; i++)
+      ClAlloc->gcStack[i - 1] = ClAlloc->gcStack[i];
+    ClAlloc->index--;
+  }
+  ClAlloc->base = gBase;
+  ClEnv->cHandle--; }
+
+// propagate an exception to the previous handler (used by PREVIOUS_HANDLER)
+void ClaireHandler::previous()
+{ ClAlloc->index = gIndex;
+  ClAlloc->base = gBase;
+  ClEnv->cout = ecout;
+  ClEnv->cHandle--;
+  longjmp(ClEnv->handlers[ClEnv->cHandle],3); }
+
 
 
 // system error handling - C++ API ---------------------------------
@@ -4009,13 +4049,13 @@ void ClaireResource::run()
    ClEnv->init();                    // initialization of the Environment object
    GC_BIND;
    Kernel.metaLoad();                   // load the first module
-   {ClaireHandler c = ClaireHandler();
+   {ClaireHandler c_handle = ClaireHandler();
       if ERROR_IN { //GC_BIND;
                    fLoadModules();      // load all the other modules
                    //GC_UNBIND; //<sb> we should keep a pointer on optimized global vars
                    //printf("index= %d, base=%d\n", ClAlloc->index, ClAlloc->base);
                    ERROR_FREE;}
-       else {c.catchIt();
+       else {c_handle.catchIt();
            ClEnv->cout = OBJECT(PortObject, Core.cl_stdout->value);
       if (getenv("SERVER_SOFTWARE")) {
         printf("Content-Type: text/html\r\n\r\n");

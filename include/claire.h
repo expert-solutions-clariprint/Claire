@@ -544,7 +544,9 @@ class CL_EXPORT ClaireHandler {
 
   public:
   ClaireHandler();     // constructor (use C++ alloc)
-  void catchIt();      //
+  void catchIt();      // restore state after an exception
+  void release();      // restore state after normal completion
+  void previous();     // propagate to the previous handler
   };
 
 
@@ -569,6 +571,7 @@ public:
 
  void markHash();                // mark the content of the hash table
  void markStack();               // mark the items in the various stacks
+ void pushMark(OID n);           // push an object onto the GC mark worklist
  void mark(OID n);               // marks anything seen
  void markObject(ClaireObject *x);
  void markPrimitive(ClairePrimitive *x);
@@ -645,6 +648,11 @@ public:
  CL_INT consumed_gc;
  CL_INT chunk_hits;
  CL_INT object_hits;
+
+ // GC mark worklist (appended at the end to preserve layout compatibility)
+ OID *markWork;                          // GC mark worklist (separate from gcStack)
+ CL_INT markWorkTop;                     // number of pending entries in markWork
+ CL_INT markWorkSize;                    // capacity of markWork
 
  //<sb> made log2up inline
  // memory management
@@ -862,8 +870,8 @@ static inline OID *GC_ARRAY(OID *a)
 
 /* macros for exceptions */
 #define ERROR_IN  (setjmp(ClEnv->handlers[ClEnv->cHandle]) == 0)
-#define PREVIOUS_HANDLER  {longjmp(ClEnv->handlers[--ClEnv->cHandle],3);}
-#define ERROR_FREE  {ClEnv->cHandle--;}
+#define PREVIOUS_HANDLER  { c_handle.previous(); }
+#define ERROR_FREE  { c_handle.release(); }
 
 extern CL_EXPORT CL_INT worldCongestion();
 
