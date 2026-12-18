@@ -1280,18 +1280,18 @@ read_port(self:descriptor, buf:char*, len:integer) : integer ->
 					break())
 				else if (n = -1 & externC("(errno != EINTR ? CTRUE : CFALSE)", boolean))
 					externC("Cerrorno(97, _string_(\"read\"), _oid_(self))")
-				else r :+ n),
+				else if (n > 0) r :+ n),
 		r)
 
 [write_port(self:descriptor, buf:char*, len:integer) : integer ->
   if self.closed? len
   else
-  	let r := 0, retry := 0
+  	let r := 0
   	in (while (r < len)
   			let n := externC("::write(self->fd, buf + r, len - r)", integer)
   			in (if (n = -1 & externC("(errno != EINTR ? CTRUE : CFALSE)", boolean))
   					  externC("Cerrorno(97, _string_(\"write\"), _oid_(self))")
-  				else r :+ n),
+  				else if (n > 0) r :+ n),
   		r)]
 
 
@@ -2091,7 +2091,7 @@ read_port(self:socket, buf:char*, len:integer) : integer ->
 						break())
 					else if (n = -1 & externC("(errno != EINTR ? CTRUE : CFALSE)", boolean))
 						externC("Cerrorno(97, _string_(\"read\"), _oid_(self))")
-					else r :+ n),
+					else if (n > 0) r :+ n),
 		externC("\n#else\n"),
 			while (r < len)
 				let n := externC("::read(self->fd, buf + r, len - r)", integer)
@@ -2100,7 +2100,7 @@ read_port(self:socket, buf:char*, len:integer) : integer ->
 						break())
 					else if (n = -1 & externC("(errno != EINTR ? CTRUE : CFALSE)", boolean))
 						externC("Cerrorno(97, _string_(\"read\"), _oid_(self))")
-					else r :+ n),
+					else if (n > 0) r :+ n),
 		externC("\n#endif\n"),
 		r)
 
@@ -2112,13 +2112,13 @@ write_port(self:socket, buf:char*, len:integer) : integer ->
 				let n := externC("::send(self->fd, buf + r, len - r,0)", integer)
 				in (if (n = -1 & externC("(errno != EINTR ? CTRUE : CFALSE)", boolean))
 						externC("Cerrorno(97, _string_(\"write\"), _oid_(self))")
-					else r :+ n),
+					else if (n > 0) r :+ n),
 		externC("\n#else\n"),
 			while (r < len)
 				let n := externC("::write(self->fd, buf + r, len - r)", integer)
 				in (if (n = -1 & externC("(errno != EINTR ? CTRUE : CFALSE)", boolean))
 						externC("Cerrorno(97, _string_(\"write\"), _oid_(self))")
-					else r :+ n),
+					else if (n > 0) r :+ n),
 		externC("\n#endif\n"),
 		r)
 
