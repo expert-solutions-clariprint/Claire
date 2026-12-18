@@ -2235,7 +2235,6 @@ void ClaireAllocation::gc(char *cause) {
   if(inside_gc == 1) markFreeableContainer(); //<sb> have to be the first marked entity!
   markHash();
   markStack();
-  if(inside_gc == 1) updateFreeme();
   //<sb> mark the current new object(new object or bag type)
   // note : always the last marked cell since it can be a
   // class and it would be dangerous to have a class container
@@ -2252,11 +2251,10 @@ void ClaireAllocation::gc(char *cause) {
     object_used += SIZE(n);
     MARKCELL(n);}
   }
+  if(inside_gc == 1) updateFreeme();
 
   sweepChunk();
   sweepObject();
-
-  if(inside_gc == 1) sweepFreeable();
 
   CL_INT tegc;
   msec(tegc);
@@ -2270,6 +2268,8 @@ void ClaireAllocation::gc(char *cause) {
   inside_gc--;
   if(sampling) sample_once();
   numGC++;
+  // Run freeable callbacks only once the GC state is fully consistent again.
+  if (inside_gc == 0) sweepFreeable();
 }
 
 #define MARK(n) { CL_INT nn = n; if (CTAG(nn) == OBJ_CODE && SIZE(nn) > 0) mark(nn); }
@@ -2283,26 +2283,17 @@ void ClaireAllocation::gc(char *cause) {
 void ClaireAllocation::markFreeableContainer() {
  list *l = Kernel._freeable_object->instances;
  MARKCELL(_oid_(l)); // mark the list
- (*l)[0] = -((*l)[0]); // and its content
-
- // <xp> mark all freeable to be freed.
- CL_INT i, len = l->length;
- for (i = 1;i <= len;i++)
- {
-    OID n = (*l)[i];
-    FreeableObject *x = OBJECT(FreeableObject,n);
-    mark(n); // mark() the object to be sure to keep associated data
-    if (SIZE(n) < 0) MARKCELL(n); // unmark, let markStack do for real
-  }
+ (*l)[0] = -((*l)[0]); // and its content: freeables are handled in updateFreeme
 }
 
 //<sb> here we check whether a freeable object has been marked or not
-// and we update its freeme? slot accordingly
-// as we don't want to free an unmarked freeable object until we have called
-// free! we perfrom a mark on it
+// and we update its freeme? slot accordingly. Unreachable freeables are
+// kept alive (with their referenced data) for one GC cycle so that the
+// prefree!/free! callbacks can safely run after the sweep.
 void ClaireAllocation::updateFreeme() {
  list* l = Kernel._freeable_object->instances;
  CL_INT i, len = l->length;
+ // First pass: record reachability before marking any unreachable graph.
  for (i = 1;i <= len;i++)
     {OID n = (*l)[i];
     FreeableObject *x = OBJECT(FreeableObject,n);
@@ -2314,44 +2305,72 @@ void ClaireAllocation::updateFreeme() {
 #endif
     }
     x->freeme_ask = (SIZE(n) > 0 ? CTRUE : CFALSE);
-    if(SIZE(n) > 0) MARKCELL(n);
   }
+ // Second pass: keep unreachable freeables and their associated data alive
+ // until callbacks have been executed.
+ for (i = 1;i <= len;i++)
+    {OID n = (*l)[i];
+    FreeableObject *x = OBJECT(FreeableObject,n);
+    if (x->freeme_ask == CTRUE && SIZE(n) > 0)
+      mark(n);
+  }
+ drainMarkWork();
 }
 
-//<sb> we have kept all freeable objects and now check their freeme? slot
-// such to free! objects that need to. The allocated cell will be freed on the next gc...
+//<sb> process freeable objects flagged during the GC. This is called after
+// the GC state is fully consistent (inside_gc == 0), so callbacks may allocate,
+// trigger a new GC or raise an exception without corrupting the collector.
 void ClaireAllocation::sweepFreeable() {
  list* l = Kernel._freeable_object->instances;
- CL_INT i;
- CL_INT len = l->length;
-  OID *ct = l->content;
+ CL_INT i, len = l->length;
+ OID *ct = l->content;
+ OID *batch = NULL;
+ CL_INT count = 0;
+ if (len > 0) {
+   batch = (OID*)malloc((size_t)len * sizeof(OID));
+   if (batch == NULL) CL_error_alloc();
+   CL_INT inspos = 0;
+   for (i = 1;i <= len;i++) {
+     OID n = ct[i];
+     FreeableObject *x = OBJECT(FreeableObject,n);
+     if (x->freeme_ask == CTRUE)
+       batch[count++] = n;
+     else
+       ct[++inspos] = n;
+   }
+   l->length = inspos;
+ }
+ if (count == 0) {
+   if (batch != NULL) free(batch);
+   return;
+ }
+ // Protect the batch from a GC triggered by one of the callbacks.
+ CL_INT savedIndex = index;
+ for (i = 0;i < count;i++) {
+   if (index >= maxGC && gcStackCongestion() == 0) {
+     free(batch);
+     gc_error();
+   }
+   gcStack[index++] = OBJECT(ClaireAny,batch[i]);
+ }
  property &prop_prefree = *Kernel.prefree_I;
- for (i = 1;i <= len;i++)
-    {OID n = ct[i];
-    FreeableObject *x = OBJECT(FreeableObject,n);
-    if (x->freeme_ask == CTRUE) {
-      if (x == probe) {
-        printf("prefree the freeable probe [%s]\n", x->isa->name->name);
-      }
-      prop_prefree(n);
-    }}
-
-  property &prop_free = *Kernel.free_I;
-  i = 1;
-  CL_INT inspos = 0;
-  for (;i <= len;i++) {
-    OID n = ct[i];
-    FreeableObject *x = OBJECT(FreeableObject,n);
-    if (x->freeme_ask == CTRUE) {
-      if (x == probe) {
-        printf("free the freeable probe [%s]\n", x->isa->name->name);
-      }
-      prop_free(n);
-    } else {
-      ct[++inspos] = ct[i];
-    }
-  }
-  l->length = inspos;
+ for (i = 0;i < count;i++) {
+   OID n = batch[i];
+   FreeableObject *x = OBJECT(FreeableObject,n);
+   if (x == probe)
+     printf("prefree the freeable probe [%s]\n", x->isa->name->name);
+   prop_prefree(n);
+ }
+ property &prop_free = *Kernel.free_I;
+ for (i = 0;i < count;i++) {
+   OID n = batch[i];
+   FreeableObject *x = OBJECT(FreeableObject,n);
+   if (x == probe)
+     printf("free the freeable probe [%s]\n", x->isa->name->name);
+   prop_free(n);
+ }
+ index = savedIndex;
+ free(batch);
 }
 
 
@@ -2406,6 +2425,13 @@ void ClaireAllocation::pushMark(OID n) {
   markWork[markWorkTop++] = n;
 }
 
+// drain the GC mark worklist
+void ClaireAllocation::drainMarkWork() {
+  while (markWorkTop > 0)
+    { OID n = markWork[--markWorkTop];
+      MARK(n) }
+}
+
 // mark the items in the various stacks
 void ClaireAllocation::markStack() {
  CL_INT i;
@@ -2419,9 +2445,8 @@ void ClaireAllocation::markStack() {
     { ClaireObject *x = ClRes->hvoStack[i];
       if (x) MARK(_oid_(x)) }      // v3.3.28: MARKCELL + markObject !
  for (i=1; i <= ClRes->iIndex; i++) MARK(ClRes->hviStack[i]);      // CL_INT or ANY !
- while (markWorkTop > 0)
-    { OID n = markWork[--markWorkTop];
-      MARK(n) }}
+ drainMarkWork();
+}
 
 
 
@@ -2437,6 +2462,7 @@ void ClaireAllocation::mark(OID n) {
 markany:
   if (CTAG(n) != OBJ_CODE || SIZE(n) <= 0) return;
 themark:
+  if (CTAG(n) != OBJ_CODE || SIZE(n) <= 0) return;
   ClaireAny *x = OBJECT(ClaireAny, n);
   if (x == probe) {
 #ifdef __LP64__

@@ -572,6 +572,7 @@ public:
  void markHash();                // mark the content of the hash table
  void markStack();               // mark the items in the various stacks
  void pushMark(OID n);           // push an object onto the GC mark worklist
+ void drainMarkWork();           // drain the GC mark worklist
  void mark(OID n);               // marks anything seen
  void markObject(ClaireObject *x);
  void markPrimitive(ClairePrimitive *x);
