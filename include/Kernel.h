@@ -687,6 +687,7 @@ extern CL_EXPORT char *append_string(char *ss1, char *ss2);
 extern CL_EXPORT CL_INT integer_I_string(char *s);
 extern CL_EXPORT char *substring_string(char *ss, CL_INT n, CL_INT m);
 extern CL_EXPORT char *claire_strffloat(char *fmt, double d);
+extern CL_EXPORT void claire_c_escape_string(char *s);
 extern CL_EXPORT CL_INT get_string(char *ss, ClaireChar *c);
 extern CL_EXPORT ClaireBoolean *_less_string(char *s1, char *s2);
 extern CL_EXPORT CL_INT included_string(char *s1, char *s2,ClaireBoolean *p);

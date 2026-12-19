@@ -5874,6 +5874,34 @@ CL_EXPORT void print_char(ClaireChar *cx) {
 }
 
 
+// write a C/C++ string literal (including quotes) for s on the current output port
+CL_EXPORT void claire_c_escape_string(char *s) {
+  CL_INT len = LENGTH_STRING(s);
+  char *buf = (char*)malloc((size_t)len * 4 + 4);
+  if(buf == NULL) CL_error_alloc();
+  char *t = buf;
+  *t++ = '"';
+  for(CL_INT i = 0; i < len; i++) {
+    unsigned char c = (unsigned char)s[i];
+    if(c == '"') { *t++ = '\\'; *t++ = '"'; }
+    else if(c == '\\') { *t++ = '\\'; *t++ = '\\'; }
+    else if(c == '\n') { *t++ = '\\'; *t++ = 'n'; }
+    else if(c == '\r') { *t++ = '\\'; *t++ = 'r'; }
+    else if(c == '\t') { *t++ = '\\'; *t++ = 't'; }
+    else if(c == '?') { *t++ = '\\'; *t++ = '?'; }
+    else if(c >= 32 && c <= 126) { *t++ = (char)c; }
+    else {
+      *t++ = '\\';
+      *t++ = (char)('0' + ((c >> 6) & 7));
+      *t++ = (char)('0' + ((c >> 3) & 7));
+      *t++ = (char)('0' + (c & 7));
+    }
+  }
+  *t++ = '"';
+  Core.write_port->fcall((CL_INT)ClEnv->cout, (CL_INT)buf, t - buf);
+  free(buf);
+}
+
 // print the name of an object as a C identifier
 //<sb> made c_princ_char relying on c_princ_string
 // and add a temp buffer such to decrease the amount of

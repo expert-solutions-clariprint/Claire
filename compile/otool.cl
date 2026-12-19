@@ -540,7 +540,7 @@ self_code(self:Pattern) : any
 
 // says is a property is gcsafe?
 [gcsafe?(self:property) : boolean
- -> forall(x in self.restrictions | gcsafe?(self.range)) ]
+ -> forall(x in self.restrictions | gcsafe?(x.range)) ]
 
 // create a to_protect structure / if_needed
 // notice that the to_protect can later be invalidated by need_protect, called in cexp.cl

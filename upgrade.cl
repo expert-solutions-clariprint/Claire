@@ -20,6 +20,9 @@ reset_sym(self:string, m:module) : void ->
 
 (begin(Core))
 
+claire/c_string_literal :: property()
+claire/c_string_literal(self:string) : string -> ""
+
 (end(Core))
 
 

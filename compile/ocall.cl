@@ -34,17 +34,32 @@ ambiguous :: keyword()
 [restriction!(lr:list,l:list,mode:boolean) : any
  ->  //[5] call restriction!(~S,~S) // lr, l,
      let open_required := (class!(l[1]).open = 3),  // NEW (v3.00.30) : open(c) = 3 means that c is an
-         rep:any := {} in                           // extensibility node
+         rep:any := {},
+         exact:any := {} in                         // extensibility node
             (for r:restriction in lr
-               (if (not(rep) & tmatch?(l, r.domain))
-                   (if mode rep := r else rep := r.range, break(true))
-                else if (r.domain ^ l)
-                   (if not(mode)
-                       (//[5] ~S add ~S // r, r.range,
-                        rep :U r.range)
-                    else if (compiler.safety <= 3 | rep != {} | open_required)
-                       (rep := ambiguous, break(true))
-                    else rep := r)),
+               (if tmatch?(l, r.domain)
+                   (if mode exact := r else rep := r.range, break(true))),
+             if mode
+               (if exact
+                   (for r2:restriction in lr
+                      (if (r2 != exact & r2.domain[1] != void &
+                           length(r2.domain) = length(l) &
+                           length(exact.domain) = length(l) &
+                           (r2.domain ^ l) &
+                           not(forall(i in (1 .. length(l)) |
+                                       exact.domain[i] <= r2.domain[i])))
+                          (rep := ambiguous, break(true))),
+                    if not(rep) rep := exact)
+                else for r:restriction in lr
+                  (if (r.domain ^ l)
+                     (if (compiler.safety <= 3 | rep != {} | open_required)
+                         (rep := ambiguous, break(true))
+                      else rep := r)))
+             else if not(rep)
+               for r:restriction in lr
+                 (if (r.domain ^ l)
+                    (//[5] ~S add ~S // r, r.range,
+                     rep :U r.range)),
              //[5] exit de restriction -> ~S // rep,
              rep) ]
 

@@ -533,15 +533,16 @@ claire/*in_store*:boolean := false
   -> if not(s) error("[202] A do should have been used for ~S", self),
      let v := check_var("v_bag", s, loop),
          seed := (case self (List list(), Set set(), Tuple tuple(), any error("BUG: ~S", self))) in
-       (new_block(),
+       (if (compiler.safety <= 5) OPT.protection := true,
+        new_block(),
         (if known?(of,self) cast!(seed,self.of)),
         if exists(x in self.args | not(c_func(x)))
            printf("OID ~A;~I",v,breakline()),
         printf("~I~I=  ~I~I;",
-               (if true /* OPT.protection */ (c.stat :+ 1, printf("GC_ANY("))),   //<xp> force protection for bags !
+               (if (compiler.safety <= 5) (c.stat :+ 1, printf("GC_ANY("))),   //<xp> force protection for bags !
                c_princ(s),
                bag_expression(PRODUCER,seed.isa,seed,of(seed),loop), // v3.2
-               (if true /* OPT.protection */ printf(")"))),
+               (if (compiler.safety <= 5) printf(")"))),
         for x in self.args
           let f := c_func(x) in
             printf("~I~I~I~I((OID)~I);", breakline(),

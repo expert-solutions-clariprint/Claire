@@ -881,6 +881,11 @@ float!(self:string) : float
 claire/strffloat(f:string, d:float) : string ->
 	externC("claire_strffloat(f,d)",string)
 
+claire/c_string_literal(self:string) : string ->
+    (print_in_string(),
+     externC("claire_c_escape_string(self)"),
+     end_of_string())
+
 //<sb> @doc @xl Miscellaneous
 // chroot(dirname) causes dirname to become the root directory, that
 // is, the starting point for path searches of pathnames beginning with '/'.\br

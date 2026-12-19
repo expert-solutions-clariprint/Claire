@@ -60,7 +60,25 @@ C++PRODUCER :: c_producer(
 	symbol!("ITIMER_REAL"),symbol!("ITIMER_VIRTUAL"),symbol!("ITIMER_PROF"),
 	symbol!("F_SETOWN"),symbol!("F_SETFL"),symbol!("F_GETFL"),symbol!("FASYNC"),
 	symbol!("WRUNNING"),symbol!("WEXITED"),symbol!("WSIGNALED"),symbol!("WSTOPPED"),
-	symbol!("register"),symbol!("error"),symbol!("pipe"),symbol!("sizeof"),symbol!("do")),
+	symbol!("register"),symbol!("error"),symbol!("pipe"),symbol!("sizeof"),symbol!("do"),
+    symbol!("alignas"),symbol!("alignof"),symbol!("asm"),symbol!("auto"),
+    symbol!("bool"),symbol!("case"),symbol!("const"),symbol!("constexpr"),
+    symbol!("const_cast"),symbol!("continue"),symbol!("decltype"),symbol!("double"),
+    symbol!("dynamic_cast"),symbol!("enum"),symbol!("explicit"),symbol!("export"),
+    symbol!("extern"),symbol!("false"),symbol!("float"),symbol!("friend"),
+    symbol!("goto"),symbol!("inline"),symbol!("int"),symbol!("long"),
+    symbol!("mutable"),symbol!("namespace"),symbol!("noexcept"),symbol!("nullptr"),
+    symbol!("protected"),symbol!("public"),symbol!("reinterpret_cast"),symbol!("short"),
+    symbol!("signed"),symbol!("static"),symbol!("static_assert"),symbol!("static_cast"),
+    symbol!("struct"),symbol!("switch"),symbol!("template"),symbol!("this"),
+    symbol!("thread_local"),symbol!("throw"),symbol!("true"),symbol!("try"),
+    symbol!("typedef"),symbol!("typeid"),symbol!("typename"),symbol!("union"),
+    symbol!("unsigned"),symbol!("using"),symbol!("virtual"),symbol!("volatile"),
+    symbol!("wchar_t"),symbol!("while"),symbol!("xor"),symbol!("bitand"),
+    symbol!("bitor"),symbol!("compl"),symbol!("not_eq"),symbol!("and_eq"),
+    symbol!("or_eq"),symbol!("xor_eq"),symbol!("concept"),symbol!("consteval"),
+    symbol!("constinit"),symbol!("requires"),symbol!("char8_t"),symbol!("char16_t"),
+    symbol!("char32_t")),
  good_names = list(
     symbol!("DO"),symbol!("IF"),symbol!("ClaireAnd"),symbol!("ClaireOr"),symbol!("NOT"),
     symbol!("PRINTF"), symbol!("ClaireVoid"), symbol!("ClairePattern"),
@@ -88,7 +106,25 @@ C++PRODUCER :: c_producer(
 	symbol!("CL_ITIMER_REAL"),symbol!("CL_ITIMER_VIRTUAL"),symbol!("CL_ITIMER_PROF"),
 	symbol!("CL_F_SETOWN"),symbol!("CL_F_SETFL"),symbol!("CL_F_GETFL"),symbol!("CL_FASYNC"),
 	symbol!("CL_WRUNNING"),symbol!("CL_WEXITED"),symbol!("CL_WSIGNALED"),symbol!("CL_WSTOPPED"),
-	symbol!("REGISTER"),symbol!("ClaireError"),symbol!("cl_pipe"),symbol!("cl_sizeof"),symbol!("cldo")),
+	symbol!("REGISTER"),symbol!("ClaireError"),symbol!("cl_pipe"),symbol!("cl_sizeof"),symbol!("cldo"),
+    symbol!("CLKW_alignas"),symbol!("CLKW_alignof"),symbol!("CLKW_asm"),symbol!("CLKW_auto"),
+    symbol!("CLKW_bool"),symbol!("CLKW_case"),symbol!("CLKW_const"),symbol!("CLKW_constexpr"),
+    symbol!("CLKW_const_cast"),symbol!("CLKW_continue"),symbol!("CLKW_decltype"),symbol!("CLKW_double"),
+    symbol!("CLKW_dynamic_cast"),symbol!("CLKW_enum"),symbol!("CLKW_explicit"),symbol!("CLKW_export"),
+    symbol!("CLKW_extern"),symbol!("CLKW_false"),symbol!("CLKW_float"),symbol!("CLKW_friend"),
+    symbol!("CLKW_goto"),symbol!("CLKW_inline"),symbol!("CLKW_int"),symbol!("CLKW_long"),
+    symbol!("CLKW_mutable"),symbol!("CLKW_namespace"),symbol!("CLKW_noexcept"),symbol!("CLKW_nullptr"),
+    symbol!("CLKW_protected"),symbol!("CLKW_public"),symbol!("CLKW_reinterpret_cast"),symbol!("CLKW_short"),
+    symbol!("CLKW_signed"),symbol!("CLKW_static"),symbol!("CLKW_static_assert"),symbol!("CLKW_static_cast"),
+    symbol!("CLKW_struct"),symbol!("CLKW_switch"),symbol!("CLKW_template"),symbol!("CLKW_this"),
+    symbol!("CLKW_thread_local"),symbol!("CLKW_throw"),symbol!("CLKW_true"),symbol!("CLKW_try"),
+    symbol!("CLKW_typedef"),symbol!("CLKW_typeid"),symbol!("CLKW_typename"),symbol!("CLKW_union"),
+    symbol!("CLKW_unsigned"),symbol!("CLKW_using"),symbol!("CLKW_virtual"),symbol!("CLKW_volatile"),
+    symbol!("CLKW_wchar_t"),symbol!("CLKW_while"),symbol!("CLKW_xor"),symbol!("CLKW_bitand"),
+    symbol!("CLKW_bitor"),symbol!("CLKW_compl"),symbol!("CLKW_not_eq"),symbol!("CLKW_and_eq"),
+    symbol!("CLKW_or_eq"),symbol!("CLKW_xor_eq"),symbol!("CLKW_concept"),symbol!("CLKW_consteval"),
+    symbol!("CLKW_constinit"),symbol!("CLKW_requires"),symbol!("CLKW_char8_t"),symbol!("CLKW_char16_t"),
+    symbol!("CLKW_char32_t")),
  // a list of interface
  interfaces = list(string, "char *",
  					char*, "char*",
@@ -151,13 +187,13 @@ class_princ(c:c_producer,self:class) : void
 // code production for basic expression
 [produce(c:c_producer,x:any) : void
  -> case x
-      (function printf("_function_(~I,~I)", c_princ(x), print(string!(x))),
-       char printf("_char_(((unsigned char)~S))", x),
+      (function printf("_function_(~I,~A)", c_princ(x), c_string_literal(string!(x))),
+       char printf("_char_(((unsigned char)~A))", integer!(x)),
        environment princ("ClEnv"),
-       string printf("((char*)~S)", x),
+       string printf("((char*)~A)", c_string_literal(x)),
        global_variable  globalVar(c,x),
        boolean  (if x princ("CTRUE") else princ("CFALSE")),
-       symbol printf("symbol::make(~S,~I,~I)",string!(x),ident(module!(x).name),
+       symbol printf("symbol::make(~A,~I,~I)",c_string_literal(string!(x)),ident(module!(x).name),
                       ident(defined(x).name)),     // v3.2.38 thanks to FXJ
        class (if (x = import) princ("Kernel._cl_import")    // v3.3.22  
               else printf("~I._~I",ident(c,defined(x.name).name),
@@ -212,9 +248,9 @@ class_princ(c:c_producer,self:class) : void
 
 [declare(c:c_producer,p:property) : void
  -> breakline(),
-    printf("~I = ~A::make(~S,~I~I~I);~I",expression(p, nil),
+    printf("~I = ~A::make(~A,~I~I~I);~I",expression(p, nil),
            (if (p % operation) "operation" else "property"),
-           string!(p.name),
+           c_string_literal(string!(p.name)),
            (if (p.open != 1 | p.mClaire/dispatcher > 0 )               // 1 is the default value for open
                (expression(p.open, {}),princ(","))),
            expression(module!(p.name),nil),
@@ -514,6 +550,7 @@ class_princ(c:c_producer,self:class) : void
                    if (m.domain[i] = float) printf("float_v(~I)",expression(lv[i],nil))
                    else expression(lv[i],nil)))),
         if (m.range = float) printf(")"),
+        if (m.range % tuple) printf("->copyIfNeeded()"),
         princ(";\n"),
         princ("}\n\n")) ]
 
@@ -690,7 +727,7 @@ class_princ(c:c_producer,self:class) : void
              any false) ]
 
 [char_exp(c:c_producer,x:any,loop:any) : void
-  -> case x (char printf("((unsigned char)~S)", x), //<sb>
+  -> case x (char printf("((unsigned char)~A)", integer!(x)), //<sb>
   			;char printf("'~I~A'",
             ;       (if (x % {'"', ''', '?', '\'}) princ("\\")), x),
              Call_method
@@ -819,11 +856,11 @@ cast!(c:c_producer,self:C_cast,loop:any) : void
     for x in l_necessary //<sb> was (l_necessary \ {claire,mClaire,Kernel})
     				// a set may desorder the given list!
        (if not(x % {claire,mClaire,Kernel})
-       		printf("~I.initModule(~S,~I,~I,~I~S,~I);~I", ident(x.name), string!(x.name),
+				printf("~I.initModule(~A,~I,~I,~I~A,~I);~I", ident(x.name), c_string_literal(string!(x.name)),
               expression(x.part_of,nil),
               expression(c_code(x.uses,list),nil),
               breakline(),
-              source(x),
+              c_string_literal(source(x)),
               expression(c_code(x.made_of,list),nil),
               breakline())),
     printf("//module load ~I", breakline()),
@@ -833,8 +870,8 @@ cast!(c:c_producer,self:C_cast,loop:any) : void
        		printf("~I.metaLoad();~I",ident(x.name),breakline())),
     for x in l_necessary //<sb> was {m in l_necessary |m.status = 5}
     				// a set may desorder the given list!
-      (when v := get(version, x) in printf("~I.it->version = ~S;~I",ident(x.name),v, breakline()), //<sb> add module version
-      when v := get(comment, x) in printf("~I.it->comment = ~S;~I",ident(x.name),v, breakline()), //<sb> add module version
+      (when v := get(version, x) in printf("~I.it->version = ~A;~I",ident(x.name),c_string_literal(v), breakline()), //<sb> add module version
+      when v := get(comment, x) in printf("~I.it->comment = ~A;~I",ident(x.name),c_string_literal(v), breakline()), //<sb> add module version
        if (x.status = 5)
 		  ( printf("~I.it->evaluate = ~I~I",ident(x.name),
 				   expression(make_function("load_" /+ string!(x.name)), false),
@@ -858,19 +895,19 @@ cast!(c:c_producer,self:C_cast,loop:any) : void
  -> breakline(),
     printf("\n\nextern \"C\" CL_EXPORT void dynLoad~I() \n", c_princ(x.name)),
     new_block(),
- 		printf("~I.initModule(~S,~I,~I,~I~S,~I);~I", ident(x.name), string!(x.name),
+				printf("~I.initModule(~A,~I,~I,~I~A,~I);~I", ident(x.name), c_string_literal(string!(x.name)),
         expression(x.part_of,nil),
         expression(c_code(x.uses,list),nil),
         breakline(),
-        source(x),
+        c_string_literal(source(x)),
         expression(c_code(x.made_of,list),nil),
         breakline()),
     if (length(x.made_of) > 0 & x.status != 5)
        printf("~I.metaLoad();~I", ident(x.name), breakline()),
     when v := get(version, x)
-    in printf("~I.it->version = ~S;~I",ident(x.name),v, breakline()), //<sb> add module version
+    in printf("~I.it->version = ~A;~I",ident(x.name),c_string_literal(v), breakline()), //<sb> add module version
     when v := get(comment, x)
-    in printf("~I.it->comment = ~S;~I",ident(x.name),v, breakline()), //<sb> add module version
+    in printf("~I.it->comment = ~A;~I",ident(x.name),c_string_literal(v), breakline()), //<sb> add module version
     close_block()]
 
 
