@@ -7374,7 +7374,7 @@ CL_EXPORT char *claire_strffloat(char *fmt, double d) {
 
 
 // equality on strings
-CL_EXPORT ClaireBoolean *equal_string(register char *s1, register char *s2)
+CL_EXPORT ClaireBoolean *equal_string(char *s1, char *s2)
 { if (s1 == s2) return CTRUE;
   CL_INT l1 = LENGTH_STRING(s1);
   CL_INT l2 = LENGTH_STRING(s2);
@@ -7382,7 +7382,7 @@ CL_EXPORT ClaireBoolean *equal_string(register char *s1, register char *s2)
   return memcmp(s1,s2,l1) == 0 ? CTRUE : CFALSE; }
 
 // equality on strings in an insensitive
-CL_EXPORT ClaireBoolean *insensitive_equal_string1(register char *s1, register char *s2)
+CL_EXPORT ClaireBoolean *insensitive_equal_string1(char *s1, char *s2)
 { CL_INT l1 = LENGTH_STRING(s1);
   CL_INT l2 = LENGTH_STRING(s2);
   if (l1 != l2) return CFALSE;
@@ -7749,7 +7749,7 @@ module *module::make(char *s, module *sup)
   return m;}
 
 // hash function.
-CL_UNSIGNED module::hash(register char *s)
+CL_UNSIGNED module::hash(char *s)
 {CL_UNSIGNED val;
   CL_INT len = LENGTH_STRING(s); CL_INT i = 0;
   for (val= (CL_INT) this; i < len; (i++,s++))
@@ -10181,7 +10181,7 @@ static unsigned char hexchars[] = "0123456789ABCDEF";
 
 CL_EXPORT char* url_encode_string(char* s)
 {
-  register CL_INT x, y;
+  CL_INT x, y;
   unsigned char *str;
   CL_INT len = LENGTH_STRING(s);
   ClEnv->bufferStart();

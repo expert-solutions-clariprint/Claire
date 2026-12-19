@@ -677,7 +677,7 @@ extern CL_EXPORT ClaireBoolean *contain_ask_array(OID *a, OID val);
 // === strings =============================================================
 extern CL_EXPORT char *copy_string(char *s);
 extern CL_EXPORT char *copy_string1(char *s, CL_INT l); //<sb>
-extern CL_EXPORT ClaireBoolean *equal_string(register char *s1, register char *s2);
+extern CL_EXPORT ClaireBoolean *equal_string(char *s1, char *s2);
 extern CL_EXPORT void princ_string(char *ss);
 extern CL_EXPORT void princ_string1(char *ss,CL_INT i, CL_INT j);
 extern CL_EXPORT void color_princ_string1(char *ss); //<sb> v3.3.33
