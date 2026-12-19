@@ -76,80 +76,80 @@ a[href] {
 	</head>
 	<body><table width='100%' class='item_header'>
 		<tr>
-			<td width='33%' align='left' valign='bottom'><i><a href='Dates and Times.html#4611686083298641090'>Dates and Times</a></i></td>
-			<td width='33%' align='center' valign='top'><i><a href='claire.index.html#__category_index__'>categories</a><br/><a href='claire.index.html#4611686083298638578'>Primitives</a><br/><b>Chars</b>
+			<td width='33%' align='left' valign='bottom'><i><a href='Dates and Times.html#category_Dates_and_Times'>Dates and Times</a></i></td>
+			<td width='33%' align='center' valign='top'><i><a href='claire.index.html#__category_index__'>categories</a><br/><a href='claire.index.html#section_Primitives'>Primitives</a><br/><b>Chars</b>
 				</i></td>
-			<td width='33%' align='right' valign='bottom'><i><a href='Strings.html#4611686083298643026'>Strings</a></i></td>
+			<td width='33%' align='right' valign='bottom'><i><a href='Strings.html#category_Strings'>Strings</a></i></td>
 		</tr>
 	</table>
-	<h2><span class=pretitle>&nbsp;</span>&nbsp;<a name='4611686083298641394'>Chars</a>
+	<h2><span class=pretitle>&nbsp;</span>&nbsp;<a name='category_Chars'>Chars</a>
 			</h2>
-	<ul></ul><ul><li><font font-face='Courier' class='item_index'><a href='Chars.html#4611686083300538530'>&lt;</a>(<font color='green'>x</font><font color='blue'>:</font>char, <font color='green'>y</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</font></li><li><font font-face='Courier' class='item_index'><a href='Chars.html#4611686083300738626'>&lt;=</a>(<font color='green'>c1</font><font color='blue'>:</font>char, <font color='green'>c2</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</font></li><li><font font-face='Courier' class='item_index'><a href='Chars.html#4611686083300538482'>&gt;</a>(<font color='green'>x</font><font color='blue'>:</font>char, <font color='green'>y</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</font></li><li><font font-face='Courier' class='item_index'><a href='Chars.html#4611686083300538594'>&gt;=</a>(<font color='green'>x</font><font color='blue'>:</font>char, <font color='green'>y</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</font></li><li><font font-face='Courier' class='item_index'><a href='Chars.html#4611686083300497682'>alpha?</a>(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean <font color='red'>[XL]</font></font></li><li><font font-face='Courier' class='item_index'><a href='Chars.html#4611686083300503010'>digit?</a>(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean <font color='red'>[XL]</font></font></li><li><font font-face='Courier' class='item_index'><a href='Chars.html#4611686083300513986'>integer!</a>(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>integer</font></li><li><font font-face='Courier' class='item_index'><a href='Chars.html#4611686083300516594'>lower?</a>(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean <font color='red'>[XL]</font></font></li><li><font font-face='Courier' class='item_index'><a href='Chars.html#4611686083300529634'>space?</a>(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean <font color='red'>[XL]</font></font></li><li><font font-face='Courier' class='item_index'><a href='Chars.html#4611686083300736946'>string!</a>(<font color='green'>self</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>string <font color='red'>[XL]</font></font></li></ul><p align='justify' class='doc_paragraph'> In CLAIRE chars are true <a href='Objects and Entities.html#4611686083298643698'><font color='#'>object</font></a> (i.e. <a href='Objects and Entities.html#4611686083300731346'><font color='#'>not</font></a> primitive) that hold an 8 bit value, one can
- obtain this value with <a href='Integers and Floats.html#4611686083300837602'><font color='#'>integer!</font></a>(c:char) and make a char from an <a href='Integers and Floats.html#4611686083298638546'><font color='#'>integer</font></a> i with <a href='Integers and Floats.html#4611686083300500626'><font color='#'>char!</font></a>(i:<a href='Integers and Floats.html#4611686083298638546'><font color='#'>integer</font></a>).</p><p align='justify' class='doc_paragraph'> <font color='red'>[XL]</font> Starting with XL CLAIRE the internal 8 bit value is stored as an unsigned char (vs. signed char
- in CLAIRE 3) such the composition <a href='Integers and Floats.html#4611686083300500626'><font color='#'>char!</font></a>(<a href='Integers and Floats.html#4611686083300837602'><font color='#'>integer!</font></a>()) is actually the identity for all possible
- existing char in the system. If their is no char that hold a given value n then <a href='Integers and Floats.html#4611686083300500626'><font color='#'>char!</font></a>(n)
- will produce an <a href='Exception Handling.html#4611686083299205426'><font color='#'>error</font></a>.</p><a name='4611686083300538530'><hr size=0 style='page-break-after: avoid' /></a>
+	<ul></ul><ul><li><font font-face='Courier' class='item_index'><a href='Chars.html#method__inf_2_char_char_boolean'>&lt;</a>(<font color='green'>x</font><font color='blue'>:</font>char, <font color='green'>y</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</font></li><li><font font-face='Courier' class='item_index'><a href='Chars.html#method__inf_equal_2_char_char_boolean'>&lt;=</a>(<font color='green'>c1</font><font color='blue'>:</font>char, <font color='green'>c2</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</font></li><li><font font-face='Courier' class='item_index'><a href='Chars.html#method__sup_2_char_char_boolean'>&gt;</a>(<font color='green'>x</font><font color='blue'>:</font>char, <font color='green'>y</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</font></li><li><font font-face='Courier' class='item_index'><a href='Chars.html#method__sup_equal_2_char_char_boolean'>&gt;=</a>(<font color='green'>x</font><font color='blue'>:</font>char, <font color='green'>y</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</font></li><li><font font-face='Courier' class='item_index'><a href='Chars.html#method_alpha_ask_1_char_boolean'>alpha?</a>(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean <font color='red'>[XL]</font></font></li><li><font font-face='Courier' class='item_index'><a href='Chars.html#method_digit_ask_1_char_boolean'>digit?</a>(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean <font color='red'>[XL]</font></font></li><li><font font-face='Courier' class='item_index'><a href='Chars.html#method_integer_I_1_char_integer'>integer!</a>(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>integer</font></li><li><font font-face='Courier' class='item_index'><a href='Chars.html#method_lower_ask_1_char_boolean'>lower?</a>(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean <font color='red'>[XL]</font></font></li><li><font font-face='Courier' class='item_index'><a href='Chars.html#method_space_ask_1_char_boolean'>space?</a>(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean <font color='red'>[XL]</font></font></li><li><font font-face='Courier' class='item_index'><a href='Chars.html#method_string_I_1_char_string'>string!</a>(<font color='green'>self</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>string <font color='red'>[XL]</font></font></li></ul><p align='justify' class='doc_paragraph'> In CLAIRE chars are true <a href='Objects and Entities.html#category_Objects_and_Entities'><font color='#'>object</font></a> (i.e. <a href='Objects and Entities.html#method_not_1_any_boolean'><font color='#'>not</font></a> primitive) that hold an 8 bit value, one can
+ obtain this value with <a href='Integers and Floats.html#method_integer_I_1_set_integer__integer'><font color='#'>integer!</font></a>(c:char) and make a char from an <a href='Integers and Floats.html#category_Integers_and_Floats'><font color='#'>integer</font></a> i with <a href='Integers and Floats.html#method_char_I_1_integer_char'><font color='#'>char!</font></a>(i:<a href='Integers and Floats.html#category_Integers_and_Floats'><font color='#'>integer</font></a>).</p><p align='justify' class='doc_paragraph'> <font color='red'>[XL]</font> Starting with XL CLAIRE the internal 8 bit value is stored as an unsigned char (vs. signed char
+ in CLAIRE 3) such the composition <a href='Integers and Floats.html#method_char_I_1_integer_char'><font color='#'>char!</font></a>(<a href='Integers and Floats.html#method_integer_I_1_set_integer__integer'><font color='#'>integer!</font></a>()) is actually the identity for all possible
+ existing char in the system. If their is no char that hold a given value n then <a href='Integers and Floats.html#method_char_I_1_integer_char'><font color='#'>char!</font></a>(n)
+ will produce an <a href='Exception Handling.html#category_Exception_Handling'><font color='#'>error</font></a>.</p><a name='method__inf_2_char_char_boolean'><hr size=0 style='page-break-after: avoid' /></a>
 	<a name='<'><hr size=0 /></a>
 	<table width='100%' class='item_header'>
 		<tr>
 			<td width='20%' align='left'><i><a href='claire.index.html#__category_index__'>categories</a></i></td>
-			<td width='20%' align='center'><i><a href='Chars.html#4611686083298641394'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
+			<td width='20%' align='center'><i><a href='Chars.html#category_Chars'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
 	<td width='20%' align='center'><i>operation</i></td><td width='20%' align='right'><i>Kernel method</i></td>
-	</tr></table><h3>&lt;(<font color='green'>x</font><font color='blue'>:</font>char, <font color='green'>y</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</h3><p align='justify' class='doc_paragraph'> returns true if ASCII code of <b>x</b> is <a href='Strings.html#4611686083300516706'><font color='#'>lower</font></a> than ASCII code of <b>y</b></p><a name='4611686083300738626'><hr size=0 style='page-break-after: avoid' /></a>
+	</tr></table><h3>&lt;(<font color='green'>x</font><font color='blue'>:</font>char, <font color='green'>y</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</h3><p align='justify' class='doc_paragraph'> returns true if ASCII code of <b>x</b> is <a href='Strings.html#method_lower_1_string_string'><font color='#'>lower</font></a> than ASCII code of <b>y</b></p><a name='method__inf_equal_2_char_char_boolean'><hr size=0 style='page-break-after: avoid' /></a>
 	<a name='<='><hr size=0 /></a>
 	<table width='100%' class='item_header'>
 		<tr>
 			<td width='20%' align='left'><i><a href='claire.index.html#__category_index__'>categories</a></i></td>
-			<td width='20%' align='center'><i><a href='Chars.html#4611686083298641394'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
+			<td width='20%' align='center'><i><a href='Chars.html#category_Chars'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
 	<td width='20%' align='center'><i>operation</i></td><td width='20%' align='right'><i>Kernel method</i></td>
-	</tr></table><h3>&lt;=(<font color='green'>c1</font><font color='blue'>:</font>char, <font color='green'>c2</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</h3><p align='justify' class='doc_paragraph'> returns true if ASCII code of x is <a href='Strings.html#4611686083300516706'><font color='#'>lower</font></a> or equal to ASCII code of y</p><a name='4611686083300538482'><hr size=0 style='page-break-after: avoid' /></a>
+	</tr></table><h3>&lt;=(<font color='green'>c1</font><font color='blue'>:</font>char, <font color='green'>c2</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</h3><p align='justify' class='doc_paragraph'> returns true if ASCII code of x is <a href='Strings.html#method_lower_1_string_string'><font color='#'>lower</font></a> or equal to ASCII code of y</p><a name='method__sup_2_char_char_boolean'><hr size=0 style='page-break-after: avoid' /></a>
 	<a name='>'><hr size=0 /></a>
 	<table width='100%' class='item_header'>
 		<tr>
 			<td width='20%' align='left'><i><a href='claire.index.html#__category_index__'>categories</a></i></td>
-			<td width='20%' align='center'><i><a href='Chars.html#4611686083298641394'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
+			<td width='20%' align='center'><i><a href='Chars.html#category_Chars'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
 	<td width='20%' align='center'><i>operation</i></td><td width='20%' align='right'><i>Kernel method</i></td>
-	</tr></table><h3>&gt;(<font color='green'>x</font><font color='blue'>:</font>char, <font color='green'>y</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</h3><p align='justify' class='doc_paragraph'> returns true if ASCII code of <b>x</b> is greater than ASCII code of <b>y</b></p><a name='4611686083300538594'><hr size=0 style='page-break-after: avoid' /></a>
+	</tr></table><h3>&gt;(<font color='green'>x</font><font color='blue'>:</font>char, <font color='green'>y</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</h3><p align='justify' class='doc_paragraph'> returns true if ASCII code of <b>x</b> is greater than ASCII code of <b>y</b></p><a name='method__sup_equal_2_char_char_boolean'><hr size=0 style='page-break-after: avoid' /></a>
 	<a name='>='><hr size=0 /></a>
 	<table width='100%' class='item_header'>
 		<tr>
 			<td width='20%' align='left'><i><a href='claire.index.html#__category_index__'>categories</a></i></td>
-			<td width='20%' align='center'><i><a href='Chars.html#4611686083298641394'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
+			<td width='20%' align='center'><i><a href='Chars.html#category_Chars'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
 	<td width='20%' align='center'><i>operation</i></td><td width='20%' align='right'><i>Kernel method</i></td>
-	</tr></table><h3>&gt;=(<font color='green'>x</font><font color='blue'>:</font>char, <font color='green'>y</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</h3><p align='justify' class='doc_paragraph'> returns true if ASCII code of <b>x</b> is greater or equal to ASCII code of <b>y</b></p><a name='4611686083300497682'><hr size=0 style='page-break-after: avoid' /></a>
+	</tr></table><h3>&gt;=(<font color='green'>x</font><font color='blue'>:</font>char, <font color='green'>y</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</h3><p align='justify' class='doc_paragraph'> returns true if ASCII code of <b>x</b> is greater or equal to ASCII code of <b>y</b></p><a name='method_alpha_ask_1_char_boolean'><hr size=0 style='page-break-after: avoid' /></a>
 	<a name='alpha?'><hr size=0 /></a>
 	<table width='100%' class='item_header'>
 		<tr>
 			<td width='20%' align='left'><i><a href='claire.index.html#__category_index__'>categories</a></i></td>
-			<td width='20%' align='center'><i><a href='Chars.html#4611686083298641394'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
+			<td width='20%' align='center'><i><a href='Chars.html#category_Chars'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
 	<td width='20%' align='center'><i></i></td><td width='20%' align='right'><i><font color='red'>[XL]</font> Kernel method</i></td>
-	</tr></table><h3>alpha?(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</h3><p align='justify' class='doc_paragraph'> alpha?(<b>c</b>) returns true when the <a href='Chars.html#4611686083298641394'><font color='#'>char</font></a> <b>c</b> is in the range ('a' .. 'z', 'A' .. 'Z').</p><a name='4611686083300503010'><hr size=0 style='page-break-after: avoid' /></a>
+	</tr></table><h3>alpha?(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</h3><p align='justify' class='doc_paragraph'> alpha?(<b>c</b>) returns true when the <a href='Chars.html#category_Chars'><font color='#'>char</font></a> <b>c</b> is in the range ('a' .. 'z', 'A' .. 'Z').</p><a name='method_digit_ask_1_char_boolean'><hr size=0 style='page-break-after: avoid' /></a>
 	<a name='digit?'><hr size=0 /></a>
 	<table width='100%' class='item_header'>
 		<tr>
 			<td width='20%' align='left'><i><a href='claire.index.html#__category_index__'>categories</a></i></td>
-			<td width='20%' align='center'><i><a href='Chars.html#4611686083298641394'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
+			<td width='20%' align='center'><i><a href='Chars.html#category_Chars'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
 	<td width='20%' align='center'><i></i></td><td width='20%' align='right'><i><font color='red'>[XL]</font> Kernel method</i></td>
-	</tr></table><h3>digit?(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</h3><p align='justify' class='doc_paragraph'> digit?(<b>c</b>) returns true if <b>c</b> is in the interval ('0' .. '9').</p><a name='4611686083300513986'><hr size=0 style='page-break-after: avoid' /></a>
+	</tr></table><h3>digit?(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</h3><p align='justify' class='doc_paragraph'> digit?(<b>c</b>) returns true if <b>c</b> is in the interval ('0' .. '9').</p><a name='method_integer_I_1_char_integer'><hr size=0 style='page-break-after: avoid' /></a>
 	<a name='integer!'><hr size=0 /></a>
 	<table width='100%' class='item_header'>
 		<tr>
 			<td width='20%' align='left'><i><a href='claire.index.html#__category_index__'>categories</a></i></td>
-			<td width='20%' align='center'><i><a href='Chars.html#4611686083298641394'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
+			<td width='20%' align='center'><i><a href='Chars.html#category_Chars'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
 	<td width='20%' align='center'><i></i></td><td width='20%' align='right'><i>Kernel method</i></td>
-	</tr></table><h3>integer!(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>integer</h3><p align='justify' class='doc_paragraph'> integer!(<b>c</b>) returns the ASCII code of <b>c</b></p><a name='4611686083300516594'><hr size=0 style='page-break-after: avoid' /></a>
+	</tr></table><h3>integer!(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>integer</h3><p align='justify' class='doc_paragraph'> integer!(<b>c</b>) returns the ASCII code of <b>c</b></p><a name='method_lower_ask_1_char_boolean'><hr size=0 style='page-break-after: avoid' /></a>
 	<a name='lower?'><hr size=0 /></a>
 	<table width='100%' class='item_header'>
 		<tr>
 			<td width='20%' align='left'><i><a href='claire.index.html#__category_index__'>categories</a></i></td>
-			<td width='20%' align='center'><i><a href='Chars.html#4611686083298641394'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
+			<td width='20%' align='center'><i><a href='Chars.html#category_Chars'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
 	<td width='20%' align='center'><i></i></td><td width='20%' align='right'><i><font color='red'>[XL]</font> Kernel method</i></td>
-	</tr></table><h3>lower?(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</h3><p align='justify' class='doc_paragraph'> lower?(<b>c</b>) returns true if <b>c</b> is <a href='Objects and Entities.html#4611686083300731346'><font color='#'>not</font></a> in ('A' .. 'Z').</p><a name='4611686083300529634'><hr size=0 style='page-break-after: avoid' /></a>
+	</tr></table><h3>lower?(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</h3><p align='justify' class='doc_paragraph'> lower?(<b>c</b>) returns true if <b>c</b> is <a href='Objects and Entities.html#method_not_1_any_boolean'><font color='#'>not</font></a> in ('A' .. 'Z').</p><a name='method_space_ask_1_char_boolean'><hr size=0 style='page-break-after: avoid' /></a>
 	<a name='space?'><hr size=0 /></a>
 	<table width='100%' class='item_header'>
 		<tr>
 			<td width='20%' align='left'><i><a href='claire.index.html#__category_index__'>categories</a></i></td>
-			<td width='20%' align='center'><i><a href='Chars.html#4611686083298641394'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
+			<td width='20%' align='center'><i><a href='Chars.html#category_Chars'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
 	<td width='20%' align='center'><i></i></td><td width='20%' align='right'><i><font color='red'>[XL]</font> Kernel method</i></td>
 	</tr></table><h3>space?(<font color='green'>c</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>boolean</h3><p align='justify' class='doc_paragraph'> space?(<b>c</b>) returns true if <b>c</b> is in {' ', '\t', '\r', '\n'}.
  </p><table class='table_code' align=center border=0 width='85%'>
@@ -157,14 +157,14 @@ a[href] {
  space?('<n')>-&gt; true
  space?('t') -&gt; false
 </td></tr></table>
-							  <p align='justify' class='doc_paragraph'></p><a name='4611686083300736946'><hr size=0 style='page-break-after: avoid' /></a>
+							  <p align='justify' class='doc_paragraph'></p><a name='method_string_I_1_char_string'><hr size=0 style='page-break-after: avoid' /></a>
 	<a name='string!'><hr size=0 /></a>
 	<table width='100%' class='item_header'>
 		<tr>
 			<td width='20%' align='left'><i><a href='claire.index.html#__category_index__'>categories</a></i></td>
-			<td width='20%' align='center'><i><a href='Chars.html#4611686083298641394'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
+			<td width='20%' align='center'><i><a href='Chars.html#category_Chars'>Chars</a></i></td><td width='20%' align='center'><i>normal dispatch</i></td>
 	<td width='20%' align='center'><i></i></td><td width='20%' align='right'><i><font color='red'>[XL]</font> Kernel method</i></td>
-	</tr></table><h3>string!(<font color='green'>self</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>string</h3><p align='justify' class='doc_paragraph'> make a <a href='Classes.html#4611686083300732674'><font color='#'>new</font></a> <a href='Strings.html#4611686083298643026'><font color='#'>string</font></a> from a a <a href='Chars.html#4611686083298641394'><font color='#'>char</font></a> <b>self</b>. The returned <a href='Strings.html#4611686083298643026'><font color='#'>string</font></a> always has
- of <a href='Communication ports.html#4611686083301009922'><font color='#'>length</font></a> of 1. One could use <a href='Symbols.html#4611686083300733650'><font color='#'>make_string</font></a> to create a <a href='Strings.html#4611686083298643026'><font color='#'>string</font></a> of a given
- <a href='Communication ports.html#4611686083301009922'><font color='#'>length</font></a> filled with a given <a href='Chars.html#4611686083298641394'><font color='#'>char</font></a>.</p></body>
+	</tr></table><h3>string!(<font color='green'>self</font><font color='blue'>:</font>char)<font color='blue'> -&gt; </font>string</h3><p align='justify' class='doc_paragraph'> make a <a href='Classes.html#method_new_2_class_symbol_type_thing_glb_member_Core/self__'><font color='#'>new</font></a> <a href='Strings.html#category_Strings'><font color='#'>string</font></a> from a a <a href='Chars.html#category_Chars'><font color='#'>char</font></a> <b>self</b>. The returned <a href='Strings.html#category_Strings'><font color='#'>string</font></a> always has
+ of <a href='Communication ports.html#method_length_1_blob_integer'><font color='#'>length</font></a> of 1. One could use <a href='Symbols.html#method_make_string_1_symbol_string'><font color='#'>make_string</font></a> to create a <a href='Strings.html#category_Strings'><font color='#'>string</font></a> of a given
+ <a href='Communication ports.html#method_length_1_blob_integer'><font color='#'>length</font></a> filled with a given <a href='Chars.html#category_Chars'><font color='#'>char</font></a>.</p></body>
 	</html>

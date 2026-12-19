@@ -165,10 +165,41 @@ doc_item <: object(
 						tbody:any)
 
 
+// Stable HTML anchors: OID values depend on allocation addresses and are not
+// reproducible across runs or platforms.
+[doc_anchor(self:doc_item) : string ->
+  let nm := replace(self.name, " ", "_")
+  in (if (self % doc_method)
+        (let m := self as doc_method,
+             raw := (print_in_string(),
+                     c_princ("method_"), c_princ(nm),
+                     c_princ("_"), print(length(m.vars)),
+                     for i in (1 .. length(m.vars))
+                       (c_princ("_"), print(m.var_ranges[i])),
+                     c_princ("_"), print(m.mrange),
+                     end_of_string())
+         in replace(replace(replace(replace(replace(replace(replace(replace(raw,
+                " ", "_"), "[", "_"), "]", "_"), "{", "_"), "}", "_"), "(", "_"), ")", "_"), ",", "_"))
+      else if (self % doc_class)
+        "class_" /+ nm
+      else if (self % doc_global)
+        "global_" /+ nm
+      else if (self % doc_interface)
+        "interface_" /+ nm
+      else if (self % doc_table)
+        "table_" /+ nm
+      else if (self % doc_category)
+        "category_" /+ nm
+      else if (self % doc_section)
+        "section_" /+ nm
+      else if (self % doc_option)
+        "option_" /+ nm
+      else "entity_" /+ nm)]
+
 [add_ref_to_item(self:doc_item, nm:string) : void ->
   if (find(nm, " ") = 0)
     doc_link(name = nm,
-              oid = Core/Oid(self)),
+              oid = doc_anchor(self)),
   NAME_TO_ITEM_TABLE[nm] := self]
 
 [string2item(ctx:doc_context, s:string) : any ->
@@ -266,8 +297,8 @@ doc_item <: object(
   							ident = idnt,
   							src_location = ITEM_LOCATION[x],
   							documentation = sdoc)
-  	in (add_ref_to_item(item,item.name),
-  		if (length(cat) > 0)
+	in (
+		if (length(cat) > 0)
   			item.category := make_category(cat)
   		else item.category := make_category(MODULE_NAME),
   		if (length(sdoc) = 0)
@@ -278,6 +309,7 @@ doc_item <: object(
   		for v in list{v in x.arg.args | v != system}
   			(item.vars add v.mClaire/pname.name,
   			item.var_ranges add v.range),
+		add_ref_to_item(item,item.name),
   		item)]
 
 [make_doc_item(x:Defarray, sdoc:string, cat:string, xl:boolean) : void ->
@@ -821,7 +853,7 @@ doc_context <: ephemeral_object(
 		for sec in list{sec in doc_section.instances|sec.exploit? | 
 		                      exists(c in sec.categories|not(*expl_doc*) | c.exploit?)}
 			( ?>
-			<li class='section'><a name='<?oid sec ?>'><?== sec.name
+			<li class='section'><a name='<?= doc_anchor(sec) ?>'><?== sec.name
 				?></a>
 				<ol><?
 				for cat in list{c in sec.categories|not(*expl_doc*) | sec.exploit? | c.exploit?}
@@ -927,7 +959,7 @@ doc_context <: ephemeral_object(
 [generate_doc(self:doc_category, ctx:doc_context) : void ->
 	if (ctx.generation_mode = ONE_FILE)
 		(if known?(aname,self) ( ?><a name='<?== self.aname ?>'><? )
-		   ?><a name='<?oid self ?>'><hr size=0 style='page-break-before: always' /></a>
+		   ?><a name='<?= doc_anchor(self) ?>'><hr size=0 style='page-break-before: always' /></a>
 		<a name='<?= replace(self.name," ","_") ?>'><hr size=0 /></a><?
 		  if known?(aname,self) ( ?></a><? )
 		?>
@@ -975,7 +1007,7 @@ doc_context <: ephemeral_object(
 		<? )
 	?><h2><span class=pretitle>&nbsp;</span>&nbsp;<?
 		if (ctx.generation_mode != ONE_FILE)
-			( ?><a name='<?oid self ?>'><?== self.name ?></a>
+			( ?><a name='<?= doc_anchor(self) ?>'><?== self.name ?></a>
 			<? )
 		else ( ?><?== self.name ),
 		if self.xl? princ(" <font color='red'>[XL]</font>")
@@ -992,7 +1024,7 @@ doc_context <: ephemeral_object(
 	print_doc(ctx, self.documentation, self.entity_names, self.aliases)]
 
 [generate_doc(self:doc_option, ctx:doc_context) : void ->
-	?><a name='<?oid self ?>'><hr size=0 style='page-break-after: avoid' /></a>
+	?><a name='<?= doc_anchor(self) ?>'><hr size=0 style='page-break-after: avoid' /></a>
 	<table width='100%' class='item_header' >
 		<tr>
 			<td width='33%' align='left'><i><? option_index_href(ctx) ?></i></td>
@@ -1092,7 +1124,7 @@ DOC_CLASS_ROOTS:list[class] := list<class>(any, ephemeral_object, thing)
 // **********************************************************************
 
 [start_item_header(self:doc_entity, ctx:doc_context, n%:integer) : void ->
-	?><a name='<?oid self ?>'><hr size=0 style='page-break-after: avoid' /></a>
+	?><a name='<?= doc_anchor(self) ?>'><hr size=0 style='page-break-after: avoid' /></a>
 	<a name='<?= self.name ?>'><hr size=0 /></a>
 	<table width='100%' class='item_header'>
 		<tr>
@@ -1299,9 +1331,9 @@ a[href] {
 
 [section_index_href(self:doc_context, sec:doc_section) : void ->
 	if (self.generation_mode = ONE_FILE)
-		( ?><a href='#<?oid sec ?>'><?== sec.name ?></a><? )
+		( ?><a href='#<?= doc_anchor(sec) ?>'><?== sec.name ?></a><? )
 	else
-		( ?><a href='<?= self.index ?>#<?oid sec ?>'><?== sec.name ?></a><? )]
+		( ?><a href='<?= self.index ?>#<?= doc_anchor(sec) ?>'><?== sec.name ?></a><? )]
 
 [item_href(self:doc_context, x:doc_link) : void ->
 	?><a href='<? printf("~A#~A", x.src, x.oid)
@@ -1312,11 +1344,11 @@ a[href] {
 [item_href(self:doc_context, x:doc_item) : void ->
 	?><a href='<?
 		if (self.generation_mode != ONE_FILE & x % doc_category)
-			(item_file(self, x) ?>#<?oid x )
+			(item_file(self, x) ?>#<?= doc_anchor(x) )
 		else (item_file(self, x) ?>#<?
 				(if (x % doc_entity & known?(category, x) & length(x.documentation) = 0)
-					( ?><?oid x.category)
-				else ( ?><?oid x))) ?>'><?
+					( ?><?= doc_anchor(x.category))
+				else ( ?><?= doc_anchor(x)))) ?>'><?
 	if (length(self.color) > 0)
 		( ?><font color='#<?= self.color ?>'><? )
 	?><?== x.name,
@@ -1332,11 +1364,11 @@ a[href] {
 [item_href(self:doc_context, x:doc_item, w:string) : void ->
 	?><a href='<?
 		if (self.generation_mode != ONE_FILE & x % doc_category)
-			(item_file(self, x) ?>#<?oid x )
+			(item_file(self, x) ?>#<?= doc_anchor(x) )
 		else (item_file(self, x) ?>#<?
 				(if (x % doc_entity & known?(category, x) & length(x.documentation) = 0)
-					( ?><?oid x.category)
-				else ( ?><?oid x)))
+					( ?><?= doc_anchor(x.category))
+				else ( ?><?= doc_anchor(x))))
 	?>'><font color='#<?= self.color ?>'><?== w
 	?></font></a><? ]
 

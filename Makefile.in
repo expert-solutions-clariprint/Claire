@@ -63,7 +63,7 @@ configure: configure.in unix_step2.cl.in tmpclaire.mk.in
 ############################################################
 
 
-.claire_tmpclaire1: $(Dst)/claire upgrade.cl $(Dc)/*.cl configure $(Dh)/claire.h $(Dh)/marie.h $(Dh)/Kernel.h
+.claire_tmpclaire1: $(Dst)/claire upgrade.cl step1.cl $(Dc)/*.cl meta/*.cl configure $(Dh)/claire.h $(Dh)/marie.h $(Dh)/Kernel.h
 	@echo ----------------------
 	@echo - claire_tmpclaire1 $(Dst)  -
 	@echo ----------------------
@@ -91,7 +91,7 @@ tmpclaire1: .claire_tmpclaire1
 ###########################################################################
 
 
-.claire_tmpclaire2: tmpclaire1 meta/*.cl step2.cl version.cl
+.claire_tmpclaire2: tmpclaire1 meta/*.cl step2.cl version.cl unix_step2.cl
 	@echo --------------
 	@echo - tmpclaire2 -
 	@echo --------------

@@ -8,13 +8,17 @@ all: tmpclaire2
 CXXFLAGS = -Iinclude
 
 Dk = kernel
+Dh = include
 Dc = console
 Ds1 = csrc1
 Ds2 = csrc
 
-.cpp.o:
-	@CXX@ $(CXXFLAGS) -Wno-write-strings  -g -c $(@:.o=.cpp) -o $@
+HEADERS = $(Dh)/claire.h $(Dh)/marie.h $(Dh)/Kernel.h $(Dh)/Core.h \
+          $(Dh)/Serialize.h $(Dh)/Language.h $(Dh)/Reader.h \
+          $(Dh)/Optimize.h $(Dh)/Generate.h
 
+%.o: %.cpp $(HEADERS)
+	@CXX@ $(CXXFLAGS) -Wno-write-strings  -g -c $< -o $@
 
 FILES_kernel1 = $(Dk)/Kernel.o
 FILES_kernel2 = $(Dk)/Kernel.o
@@ -54,6 +58,7 @@ FILES_claire2 = $(Ds2)/claire-s.o \
 					$(FILES_optimize2) \
 					$(FILES_generate2) \
 					$(FILES_serialize2)
+
 					
 
 tmpclaire1: $(FILES_claire1)

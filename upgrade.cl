@@ -110,6 +110,9 @@ iClaire/Thandle <: Handle()
 
 (begin(Reader))
 
+doc_anchor :: property()
+[doc_anchor(self:doc_item) : string -> ""]
+
 claire/tfor :: reserved_keyword() //<lr> 
 claire/ttry :: reserved_keyword() //<lr>
 

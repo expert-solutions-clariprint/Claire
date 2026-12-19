@@ -7569,9 +7569,9 @@ CL_EXPORT void internal_print_string(char* ss, CL_INT len) {
     } else if(c <= (unsigned char)3) {
       if(COLOR > 0) color(C ? 34 : 32,0);
 #ifdef __LP64__
-      char buf[4]; sprintf(buf,"%03lo",(CL_INT)c);
+      char buf[4]; snprintf(buf,sizeof(buf),"%03lo",(CL_INT)c);
 #else
-      char buf[4]; sprintf(buf,"%03o",(CL_INT)c);
+      char buf[4]; snprintf(buf,sizeof(buf),"%03o",(CL_INT)c);
 #endif
       PUTS(pout,"\\",1);
       PUTS(pout,buf,3);
@@ -8771,9 +8771,9 @@ CL_EXPORT void uptime_float(double t) {
   CL_INT days = (CL_INT)(msec / 86400000.0);
   if(days) {
 #ifdef __LP64__
-    sprintf(buf,"%s%ldd",(neg?"-":""),days);
+    snprintf(buf,sizeof(buf),"%s%ldd",(neg?"-":""),days);
 #else
-    sprintf(buf,"%s%dd",(neg?"-":""),days);
+    snprintf(buf,sizeof(buf),"%s%dd",(neg?"-":""),days);
 #endif
     princ_string(buf);
     printask = 1;
@@ -8782,9 +8782,9 @@ CL_EXPORT void uptime_float(double t) {
   CL_INT hours = (CL_INT)(msec / 3600000.0);
   if(hours || printask) {
 #ifdef __LP64__
-    sprintf(buf,"%s%s%ldh",printask?" ":"", (neg?"-":""),hours);
+    snprintf(buf,sizeof(buf),"%s%s%ldh",printask?" ":"", (neg?"-":""),hours);
 #else
-    sprintf(buf,"%s%s%dh",printask?" ":"", (neg?"-":""),hours);
+    snprintf(buf,sizeof(buf),"%s%s%dh",printask?" ":"", (neg?"-":""),hours);
 #endif
     princ_string(buf);
     printask = 1;
@@ -8793,9 +8793,9 @@ CL_EXPORT void uptime_float(double t) {
   CL_INT mins = (CL_INT)(msec / 60000.0);
   if(mins || printask) {
 #ifdef __LP64__
-    sprintf(buf,"%s%s%ldm",printask?" ":"", (neg?"-":""),mins);
+    snprintf(buf,sizeof(buf),"%s%s%ldm",printask?" ":"", (neg?"-":""),mins);
 #else
-    sprintf(buf,"%s%s%dm",printask?" ":"", (neg?"-":""),mins);
+    snprintf(buf,sizeof(buf),"%s%s%dm",printask?" ":"", (neg?"-":""),mins);
 #endif
     princ_string(buf);
     printask = 1;
@@ -8804,18 +8804,18 @@ CL_EXPORT void uptime_float(double t) {
   CL_INT sec = (CL_INT)(msec / 1000.0);
   if(sec || printask) {
 #ifdef __LP64__
-    sprintf(buf,"%s%s%lds",printask?" ":"", (neg?"-":""),sec);
+    snprintf(buf,sizeof(buf),"%s%s%lds",printask?" ":"", (neg?"-":""),sec);
 #else
-    sprintf(buf,"%s%s%ds",printask?" ":"", (neg?"-":""),sec);
+    snprintf(buf,sizeof(buf),"%s%s%ds",printask?" ":"", (neg?"-":""),sec);
 #endif
     princ_string(buf);
     printask = 1;
   }
   msec = msec - (double)(1000 * sec);
 #ifdef __LP64__
-  sprintf(buf,"%s%s%ldms",printask?" ":"",(neg?"-":""),(CL_INT)msec);
+  snprintf(buf,sizeof(buf),"%s%s%ldms",printask?" ":"",(neg?"-":""),(CL_INT)msec);
 #else
-  sprintf(buf,"%s%s%dms",printask?" ":"",(neg?"-":""),(CL_INT)msec);
+  snprintf(buf,sizeof(buf),"%s%s%dms",printask?" ":"",(neg?"-":""),(CL_INT)msec);
 #endif
   princ_string(buf);
   }
@@ -10384,7 +10384,9 @@ CL_EXPORT char *mime_decode_string(char *in)
 
 
 CL_EXPORT char* escape_string(char* src) {
-  char *res = (char*)malloc(LENGTH_STRING(src)*6 + 1);
+  size_t srclen = (size_t)LENGTH_STRING(src);
+  if(srclen > (SIZE_MAX - 1) / 6) Cerror(61, _string_("escape @ string"),0);
+  char *res = (char*)malloc(srclen*6 + 1);
   if(res == 0) Cerror(61, _string_("escape @ string"),0);
   char *travel = res;
   while(*src) {
