@@ -6,28 +6,25 @@
                           compile
                           =======
 
+This directory contains the CLAIRE sources for the compiler modules
+Optimize and Generate.
 
+Optimize
+--------
 
-This directory contains the files for two compiler modules:
+osystem.cl   compiler state, type predicates and c_status analysis
+otool.cl     type operations and garbage-collection safety helpers
+ocall.cl     restriction binding, message/expression type inference and
+             call optimization
+ocontrol.cl  optimization of control structures (If, While, For, Try, ...)
+odefine.cl   compilation of definitions (classes, methods, objects, ...)
 
-(1) Optimize
-------------
+Generate
+--------
 
-
-
-(2) Generate
-------------
-
-gsystem.cl contains the toplevel methods that tell how to compile a file or a module.
-
-gexp.cl contains the definition of the "expression" method, which produces an expression
-of the target language from a CLAIRE optimized expression x that must satisfy 
-c_func(x) = true
-
-gsystem.cl contains the definition of the "statement" method which produces a statement
-from the external target language from a CLAIRE optimized instruction.
-
-cgen.cl contains the definition of the C++ code producer, which encapsulate all that is
-truly specific to C++.
-
-jgen.cl contains the java code generation file (Bouygues')
+gexp.cl      C++ generation for expressions
+gstat.cl     C++ generation for statements/instructions
+gsystem.cl   module/file compilation orchestration and function bodies
+cgen.cl      C++ code producer: identifiers, interfaces, literals and
+             producer-specific patterns
+gusage.cl    command-line options, usage/help and makefile generation
