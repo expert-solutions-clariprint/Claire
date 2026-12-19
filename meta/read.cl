@@ -467,14 +467,15 @@ extended_comment!(r:meta_reader,s:string) : any
           col := color(0),			//<sb> ensure color mode is 0
           cx := firstc(r) in         // CL_INT code for the last char
        (print_in_string(),
-	    while useless_c(integer!(s[m])) m :- 1,
+		    while (m > 0 & useless_c(integer!(s[m]))) m :- 1,
 		if (s[m] = ',') (cx := #/, , m :- 1),
 		if (k = 0) k := m + 1,
         if (i = 3 & s[i - 1] = '?')
            printf("assert(~I)", for j in ((i + 2) .. m) princ(s[j]))
         else printf("trace(~I,\"~I\\n\"~I))",
                for j in (2 .. (i - 1)) princ(s[j]),
-               for j in ((i + 2) .. (k - 1)) princ(s[j]),
+	               for j in ((i + 2) .. (k - 1))
+	                 (if (s[j] = '"' | s[j] = '\\') princ("\\"), princ(s[j])),
                (if (k + 3 <= m) (princ(","),
 	        for j in ((k + 3) .. m) princ(s[j])))),
 		let isWcl? := r.wcl?, s2 := (r.wcl? := false, read(end_of_string())) in //<sb> wcl

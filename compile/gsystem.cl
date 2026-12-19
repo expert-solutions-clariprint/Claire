@@ -335,7 +335,7 @@ classFile[c:class] : port := unknown        //  classe ==> port
      let j:any := unknown, gcbind? := false in (
        for i in OPT.instructions (
           breakline(),
-          if (i % string)  printf("~I/* ~A */", (if not(j % string) breakline()), i)
+          if (i % string)  printf("~I/* ~A */", (if not(j % string) breakline()), c_comment_string(i))
           else if global_var_def?(i)
           		(if gcbind?
           			(printf("GC_UNBIND;\n"), //<sb> introduce gc bind for temp objects
@@ -432,7 +432,7 @@ parents(self:list) : list
                 if (%instruction % string & not(compiler.class2file?))
                  (if (compiler.Optimize/naming < 2)
                    let pp := use_as_output(OPT.outfile) in
-                    (printf("\n//~A", %instruction),
+                    (printf("\n//~A", c_comment_string(%instruction)),
                      use_as_output(pp)))
                 else OPT.instructions :add c_code(%instruction, void),
                 %instruction := Reader/readblock(p1)),
@@ -499,21 +499,25 @@ parents(self:list) : list
 // corresponding method or the range for a free lambda, or nil for a demon
 [print_c_function(self:lambda, %nom:string, m:any) : any
  ->  PRODUCER.body := self.body,
-     let s := void,
+     let oldvnames := c_vnames_length() in
+       (for v in self.vars
+          c_vnames_push(v, v.pname, c_string(PRODUCER,v)),
+        let s := void,
 		%body := (if not(m) c_code(self.body, void)
 				 else if (m % method) (s := check_sort(m), PRODUCER.body)
 			     else if (m % class) (s := (m as class), c_code(self.body,m)) // v0.01
 				else (s := any, c_code(self.body, any))),
 		%end := protect_result(PRODUCER, s, OPT.protection, m),
 		%profile := (OPT.profile? & (m % method | m = unknown))  in    // unknown => demon
-	   (generate_function_start(PRODUCER, self, s, m, %nom),        // remove one parameter (%f)
-		OPT.level := 2,
-		if %profile generate_profile(PRODUCER,m),
-		print_body(%body,%end,s,self.body,
-				   not(OPT.protection | %profile | OPT.alloc_stack)),
-		OPT.alloc_stack := false,
-		printf(OPT.outfile, "~I\n\n", close_block()),
-		use_as_output(stdout))]
+		   (generate_function_start(PRODUCER, self, s, m, %nom),        // remove one parameter (%f)
+			OPT.level := 2,
+			if %profile generate_profile(PRODUCER,m),
+			print_body(%body,%end,s,self.body,
+					   not(OPT.protection | %profile | OPT.alloc_stack)),
+			OPT.alloc_stack := false,
+			printf(OPT.outfile, "~I\n\n", close_block()),
+			c_vnames_pop(oldvnames),
+			use_as_output(stdout)))]
 
 
 // version for Ifs

@@ -22,6 +22,18 @@ reset_sym(self:string, m:module) : void ->
 
 claire/c_string_literal :: property()
 claire/c_string_literal(self:string) : string -> ""
+claire/c_comment_string :: property()
+claire/c_comment_string(self:string) : string -> ""
+claire/c_vnames_length :: property()
+claire/c_vnames_length() : integer -> 0
+claire/c_vnames_push :: property()
+claire/c_vnames_push(v:any, s:symbol, n:string) : void -> none
+claire/c_vnames_lookup :: property()
+claire/c_vnames_lookup(v:any) : string -> ""
+claire/c_vnames_pname :: property()
+claire/c_vnames_pname(s:symbol) : string -> ""
+claire/c_vnames_pop :: property()
+claire/c_vnames_pop(n:integer) : void -> none
 
 (end(Core))
 

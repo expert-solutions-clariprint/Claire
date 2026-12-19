@@ -1418,7 +1418,9 @@ printf("-- CLAIRE run-time library v3.~A [os:~A, C++:~A] --\n",
 // selected descriptor one should use readable? or writeable?.
 claire/select?() : boolean ->
 	(externC("
-		int rs = fdMaxfd == -1 ? 0 : select(fdMaxfd+1,&readset,&writeset,0,0);
+		int rs;
+		do { rs = fdMaxfd == -1 ? 0 : select(fdMaxfd+1,&readset,&writeset,0,0); }
+		while(rs < 0 && errno == EINTR);
 		fdMaxfd = -1"),
 	externC("(rs<=0 ? CFALSE : CTRUE)", boolean))
 
@@ -1441,9 +1443,12 @@ claire/select?() : boolean ->
 select?(ms:integer) : boolean ->
 	(externC("
 		timeval timeout;
-		timeout.tv_sec = ms / 1000;
-		timeout.tv_usec = 1000 * (ms % 1000);
-		int rs = fdMaxfd == -1 ? 0 : select(fdMaxfd+1,&readset,&writeset,0,&timeout);
+		int rs;
+		do {
+			timeout.tv_sec = ms / 1000;
+			timeout.tv_usec = 1000 * (ms % 1000);
+			rs = fdMaxfd == -1 ? 0 : select(fdMaxfd+1,&readset,&writeset,0,&timeout);
+		} while(rs < 0 && errno == EINTR);
 		fdMaxfd = -1"),
 	externC("(rs<=0 ? CFALSE : CTRUE)", boolean))
 

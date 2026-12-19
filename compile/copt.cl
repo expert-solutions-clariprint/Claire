@@ -594,25 +594,26 @@ claire/*in_store*:boolean := false
      close_block() ]
 
 [stat_for(c:c_producer,self:For,s:any,loop:any) : void
- -> let v := c_string(c,self.var),
-        oldgcloop := OPT.loop_gc,
-        bloop := (OPT.loop_gc & gc_usage(self.arg,true) != false) in
+ -> let oldgcloop := OPT.loop_gc,
+        bloop := (OPT.loop_gc & gc_usage(self.arg,true) != false),
+        oldlen := c_vnames_length(),
+        old := c_vnames_pname(self.var.pname),
+        newp := (if (length(old) > 0) gensym(string!(self.var.pname) /+ "_") else self.var.pname),
+        v := c_string(c, Variable(pname = newp, range = self.var.range)),
+        v2 := v /+ "_support" in
       (new_block(),
        printf("int loop_handle = ClEnv->cHandle;"), //<sb> support for "while (...) try ... break"
        breakline(),
        OPT.loop_gc := bloop,
        if bloop printf("OID gc_local;~I", breakline()),
-       printf("ITERATE(~I);", c_princ(v)),
+       printf("bag *~I;~I",c_princ(v2),breakline()),
+       statement(self.set_arg, v2, loop),
+       printf("~IITERATE(~I);", breakline(), c_princ(v)),
        if (s % string) (breakline(), printf("~I= Kernel.cfalse;", c_princ(s))),
        breakline(),
-       if (c_func(self.set_arg) & designated?(self.set_arg))
-          printf("for (START(~I); NEXT(~I);)",
-                 expression(self.set_arg, loop), c_princ(v))
-       else let v2 := v /+ "_support" in
-            (printf("bag *~I;~I",c_princ(v2),breakline()),
-             statement(self.set_arg, v2, loop),
-             printf("for (START(~I); NEXT(~I);)", c_princ(v2), c_princ(v))),
+       printf("for (START(~I); NEXT(~I);)", c_princ(v2), c_princ(v)),
        breakline(),
+       c_vnames_push(self.var, self.var.pname, v),
        if bloop (new_block(), printf("GC_LOOP;"), breakline()),
        if (OPT.profile? & OPT.in_method % object)
           (if not(OPT.loop_gc) new_block(), princ("PRloop(PR_x);"), breakline()),
@@ -620,28 +621,33 @@ claire/*in_store*:boolean := false
        if bloop (printf("GC_UNLOOP; POP_SIGNAL;"), close_block()),
        if (OPT.profile? & OPT.in_method % object & not(OPT.loop_gc)) close_block(),
        OPT.loop_gc := oldgcloop,
+       c_vnames_pop(oldlen),
        close_block())]
 
 [stat_iteration(c:c_producer,self:Iteration,s:any,loop:any) : void
  -> if not(s) error("[203] you should have used a FOR here:~S", self),
-    let v := c_string(c,self.var),
-        local := check_var("v_val", s, loop),
+    let local := check_var("v_val", s, loop),
         liste := check_var("v_list", s, loop),
         oldgcloop := OPT.loop_gc,
-        bloop := (OPT.loop_gc & gc_usage(self.arg,true) != false) in
+        bloop := (OPT.loop_gc & gc_usage(self.arg,true) != false),
+        oldlen := c_vnames_length(),
+        old := c_vnames_pname(self.var.pname),
+        newp := (if (length(old) > 0) gensym(string!(self.var.pname) /+ "_") else self.var.pname),
+        v := c_string(c, Variable(pname = newp, range = self.var.range)) in
       (new_block(),
        printf("int loop_handle = ClEnv->cHandle;"), //<sb> support for "while (...) try ... break"
        breakline(),
        OPT.loop_gc := bloop,
        if bloop printf("OID gc_local;~I", breakline()),
        printf("bag *~A; OID ~A;~I",liste, local,breakline()),
-       printf("OID ~I; CL_INT CLcount;~I", c_princ(v), breakline()),
-       printf("~I ~I = ~I;",
-              statement(self.set_arg, liste, loop),
+       statement(self.set_arg, liste, loop),
+       printf("~IOID ~I; CL_INT CLcount;~I", breakline(), c_princ(v), breakline()),
+       c_vnames_push(self.var, self.var.pname, v),
+       printf("~I = ~A->clone(~I);",
               c_princ(s),
-              printf("~A->clone(~I)", liste,
-                     (if known?(of,self)
-                         expression(c_code(of(self),type),nil)))),    // v3.2.28
+              liste,
+              (if known?(of,self)
+                  expression(c_code(of(self),type),nil))),    // v3.2.28
        breakline(),
        printf("for (CLcount= 1; CLcount <= ~A->length; CLcount++)", liste),
        breakline(),
@@ -654,6 +660,7 @@ claire/*in_store*:boolean := false
        printf("(*((list *) ~I))[CLcount] = ~A;", princ(s), local),
        if bloop printf("GC_UNLOOP; POP_SIGNAL;"),
        OPT.loop_gc := oldgcloop,
+       c_vnames_pop(oldlen),
        close_block(),
        close_block()) ]
 
@@ -682,6 +689,8 @@ claire/*in_store*:boolean := false
         OPT.alloc_stack := false,
         while f
           (if (self % Let*) OPT.alloc_stack := true,            // Let* uses a tuple of vars
+           self.var.pname := gensym(string!(self.var.pname) /+ "_"),
+           v := c_string(PRODUCER,self.var),
            printf("~I ~I", interface!(sort(self.var)), c_princ(v)),
            if c_func(x)
             (printf(" = ~I;~I",
@@ -711,27 +720,27 @@ claire/*in_store*:boolean := false
 [stat_let(c:c_producer,self:Let,s:any,loop:any) : void
  -> let ns := c_string(PRODUCER,self.var.pname) in
       (if (ns[1] = 'C' & ns[2] = '%') self.var.pname := gensym()),
-     let v := c_string(PRODUCER,self.var), b := OPT.alloc_stack,
-     	 x := get(value, self), f := true in   // f is used for recursively embedded lets
+     let b := OPT.alloc_stack,
+         x := get(value, self),
+         oldlen := c_vnames_length(),
+         old := c_vnames_pname(self.var.pname),
+         newp := (if (length(old) > 0) gensym(string!(self.var.pname) /+ "_") else self.var.pname),
+         v := c_string(PRODUCER, Variable(pname = newp, range = self.var.range)) in
        (new_block(),
-        OPT.alloc_stack := false,
-        while f
-          (if (self % Let*) OPT.alloc_stack := true,            // Let* uses a tuple of vars
-           printf("~I ~I", interface!(sort(self.var)), c_princ(v)),
-           if c_func(x)
-            printf(" = ~I ;~I",
-               (if bool_exp?(x) bool_exp!(PRODUCER,x,loop) else ( 
-                if (x % (List U Set U Tuple)) expression(to_protect(arg = x),loop) //<xp> add protection
-                else expression(x, loop))),   // v3.1.12
-                   breakline())
-	           else printf("~I;~I~I",init_var(PRODUCER, sort(self.var)),
-                                 breakline(), statement(x, v, loop)),
-           if (self % Let*)  OPT.alloc_stack := false,
-           if (self.arg % Let)
-              (self := self.arg as Let,
-               v := c_string(PRODUCER,self.var),
-               x := get(value, self))
-           else f := false),
+        OPT.alloc_stack := (self % Let*),
+        if c_func(x)
+          printf("~I ~I = ~I;~I",
+                 interface!(sort(self.var)), c_princ(v),
+                 (if bool_exp?(x) bool_exp!(PRODUCER,x,loop) else (
+                  if (x % (List U Set U Tuple)) expression(to_protect(arg = x),loop) //<xp> add protection
+                  else expression(x, loop))),   // v3.1.12
+                 breakline())
+        else
+          (printf("~I ~I;~I", interface!(sort(self.var)), c_princ(v), breakline()),
+           statement(x, v, loop),
+           breakline()),
+        c_vnames_push(self.var, self.var.pname, v),
         OPT.alloc_stack := b,
         printf("~I", inner_statement(self.arg, s, loop)),
+        c_vnames_pop(oldlen),
         close_block()) ]

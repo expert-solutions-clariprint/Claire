@@ -886,6 +886,20 @@ claire/c_string_literal(self:string) : string ->
      externC("claire_c_escape_string(self)"),
      end_of_string())
 
+claire/c_comment_string(self:string) : string ->
+    externC("claire_c_comment_string(self)",string)
+
+claire/c_vnames_length() : integer ->
+    externC("claire_vnames_length()",integer)
+claire/c_vnames_push(v:any, s:symbol, n:string) : void ->
+    externC("claire_vnames_push(v,s,n)")
+claire/c_vnames_lookup(v:any) : string ->
+    externC("claire_vnames_lookup(v)",string)
+claire/c_vnames_pname(s:symbol) : string ->
+    externC("claire_vnames_pname(s)",string)
+claire/c_vnames_pop(n:integer) : void ->
+    externC("claire_vnames_pop(n)")
+
 //<sb> @doc @xl Miscellaneous
 // chroot(dirname) causes dirname to become the root directory, that
 // is, the starting point for path searches of pathnames beginning with '/'.\br

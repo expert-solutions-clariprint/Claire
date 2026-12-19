@@ -339,7 +339,7 @@ private/TMP:port := port!()
 		mod as module)]
 
 [private/bunstring(p:port, ctx:unserialize_context) : string ->
-	let tmp := TMP,
+	let tmp := port!(),
 		len:integer := (let x := ibunserialize(p,ctx)
 						in (if not(x % integer) error("bunstring expected an integer instead of ~S", x),
 							x as integer))
@@ -351,6 +351,7 @@ private/TMP:port := port!()
 		externC("char c = p->get(); tmp->put(c);}"),
 		let s := string!(tmp)
 		in (//[5] bunstring ~S // s,
+			fclose(tmp),
 			s))]
 
 
@@ -402,6 +403,9 @@ private/TMP:port := port!()
 [private/bunobject(p:port, ctx:unserialize_context) : object ->
 	let s := unknown, val := unknown, oid := bunid(p,ctx), c := ibunserialize(p,ctx), i := 0,
 		obj := (if not(c % class) error("bunobject expected a class instead of ~S",c),
+				if (not(c inherit? table | c inherit? restriction | c inherit? collection | c inherit? exception) &
+				    string!(module!(c.name).name) % {"Kernel", "Core", "Language", "Reader", "Optimize", "Generate", "Serialize", "claire", "mClaire"})
+					error("bunobject refuses system class ~S", c),
 				mClaire/new!(c as class))
 	in (ctx.unserialized[oid] := obj, // ensure correct refenrencing
 		//[5] ==== bunobject of class ~S // c,
@@ -471,8 +475,12 @@ private/TMP:port := port!()
 [private/bunvar(p:port, ctx:unserialize_context) : global_variable ->
 	let oid := bunid(p,ctx), nm := ibunserialize(p,ctx), r := unknown, val := unknown,
 		res := (if not(nm % symbol) error("bunvar expected a symbol instead of ~S",nm),
+				if (string!(module!(nm as symbol).name) % {"Kernel", "Core", "Language", "Reader", "Optimize", "Generate", "Serialize", "claire", "mClaire"})
+					error("bunvar refuses system global variable ~S", nm),
 				when x := get(nm as symbol) in
-					(ctx.unserialized[oid] := x, // ensure correct refenrencing
+					(if not(x % global_variable)
+						error("bunvar expected a global variable instead of ~S", x),
+					ctx.unserialized[oid] := x, // ensure correct refenrencing
 					//[5] bunvar existing ~S // x,
 					r := ibunserialize(p,ctx),
 					if not(r = range(x)) error("bunvar try to update ~S's range (~S) with ~S", x, range(x), r),
@@ -484,6 +492,7 @@ private/TMP:port := port!()
 								ctx.unserialized[oid] := x, // ensure correct referencing
 								x)))
 	in (val := ibunserialize(p,ctx),
+		if not(val % range(res)) error("bunvar type error: ~S does not belong to range ~S", val, range(res)),
 		put(value, res as global_variable, val),
 		if not(res % global_variable.instances)
 			mClaire/add!(instances, global_variable, res),

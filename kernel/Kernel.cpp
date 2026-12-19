@@ -5874,6 +5874,80 @@ CL_EXPORT void print_char(ClaireChar *cx) {
 }
 
 
+// compiler-side lexical variable name mapping stack (used by code generation)
+static OID *claire_vname_keys = NULL;
+static symbol **claire_vname_pnames = NULL;
+static char **claire_vname_vals = NULL;
+static CL_INT claire_vname_len = 0;
+static CL_INT claire_vname_cap = 0;
+
+CL_EXPORT CL_INT claire_vnames_length() { return claire_vname_len; }
+
+CL_EXPORT void claire_vnames_push(OID v, symbol *s, char *name) {
+  if(claire_vname_len >= claire_vname_cap) {
+    CL_INT nc = claire_vname_cap ? claire_vname_cap * 2 : 64;
+    OID *nk = (OID*)realloc(claire_vname_keys, sizeof(OID) * (size_t)nc);
+    if(nk == NULL) CL_error_alloc();
+    symbol **np = (symbol**)realloc(claire_vname_pnames, sizeof(symbol*) * (size_t)nc);
+    if(np == NULL) CL_error_alloc();
+    char **nv = (char**)realloc(claire_vname_vals, sizeof(char*) * (size_t)nc);
+    if(nv == NULL) CL_error_alloc();
+    claire_vname_keys = nk;
+    claire_vname_pnames = np;
+    claire_vname_vals = nv;
+    claire_vname_cap = nc;
+  }
+  size_t l = name ? strlen(name) : 0;
+  char *copy = (char*)malloc(l + 1);
+  if(copy == NULL) CL_error_alloc();
+  if(name) memcpy(copy, name, l);
+  copy[l] = '\0';
+  claire_vname_keys[claire_vname_len] = v;
+  claire_vname_pnames[claire_vname_len] = s;
+  claire_vname_vals[claire_vname_len] = copy;
+  claire_vname_len++;
+}
+
+CL_EXPORT char *claire_vnames_lookup(OID v) {
+  for(CL_INT i = claire_vname_len - 1; i >= 0; i--)
+    if(claire_vname_keys[i] == v) return claire_vname_vals[i];
+  return "";
+}
+
+CL_EXPORT char *claire_vnames_pname(symbol *s) {
+  for(CL_INT i = claire_vname_len - 1; i >= 0; i--)
+    if(claire_vname_pnames[i] == s) return claire_vname_vals[i];
+  return "";
+}
+
+CL_EXPORT void claire_vnames_pop(CL_INT n) {
+  if(n < 0) n = 0;
+  while(claire_vname_len > n) {
+    claire_vname_len--;
+    free(claire_vname_vals[claire_vname_len]);
+    claire_vname_vals[claire_vname_len] = NULL;
+  }
+}
+
+// sanitize a string for insertion into a generated C/C++ comment
+CL_EXPORT char *claire_c_comment_string(char *s) {
+  CL_INT len = LENGTH_STRING(s);
+  char *buf = (char*)malloc((size_t)len * 3 + 4);
+  if(buf == NULL) CL_error_alloc();
+  char *t = buf;
+  for(CL_INT i = 0; i < len; i++) {
+    unsigned char c = (unsigned char)s[i];
+    if(c == '\n' || c == '\r') *t++ = ' ';
+    else if(c == '*' && i + 1 < len && s[i + 1] == '/') {
+      *t++ = '*'; *t++ = ' '; *t++ = '/'; i++;
+    } else *t++ = (char)c;
+  }
+  char *res = ClAlloc->makeString((CL_INT)(t - buf));
+  if(t > buf) memcpy(res, buf, (size_t)(t - buf));
+  free(buf);
+  return res;
+}
+
 // write a C/C++ string literal (including quotes) for s on the current output port
 CL_EXPORT void claire_c_escape_string(char *s) {
   CL_INT len = LENGTH_STRING(s);
@@ -9298,6 +9372,7 @@ static inline void ensure_no_zombie(CL_INT process) {
 
 //<sb> kill (brutal if needed) the given process
 CL_EXPORT void kill_integer1(CL_INT process) {
+  if(process <= 0) Cerrorno(76,_integer_(process),0);
 #ifdef CLPC
   HANDLE h = OpenProcess(PROCESS_TERMINATE, 0, process);
   if(h) {
@@ -9357,10 +9432,11 @@ CL_EXPORT ClaireBoolean* wait_integer1(CL_INT pr, CL_INT ms) {
   else return CFALSE;
 #else
   timeval tv;
-    tv.tv_sec = 0;
-    tv.tv_usec = 10000;
     while(process_run(pr) >= 0)
-      { select(1, NULL, NULL, NULL, &tv);
+      { int rc;
+        tv.tv_sec = 0;
+        tv.tv_usec = 10000;
+        do { rc = select(1, NULL, NULL, NULL, &tv); } while(rc == -1 && errno == EINTR);
         if((ms -= 10) <= 0) return CFALSE; }
   return CTRUE;
 #endif
@@ -9378,10 +9454,12 @@ CL_EXPORT void wait_integer2(CL_INT pr) {
   else Cerrorno(76,_integer_(pr),0);
 #else
   timeval tv;
+  while(process_run(pr) >= 0) {
+    int rc;
     tv.tv_sec = 0;
     tv.tv_usec = 10000;
-  while(process_run(pr) >= 0)
-    select(1, NULL, NULL, NULL, &tv);
+    do { rc = select(1, NULL, NULL, NULL, &tv); } while(rc == -1 && errno == EINTR);
+  }
 #endif
 }
 

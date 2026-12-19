@@ -140,29 +140,35 @@ C++PRODUCER :: c_producer(
 
 // makes an ident (string) from a variable's name
 c_string(c:c_producer, self:Variable) : string
- -> (if (compiler.naming = 2) ("v" /+ string!(integer!(self.pname)))
-     else (Core/print_in_string(), ident(c,self.pname), Core/end_of_string()))
+ -> let m := c_vnames_lookup(self) in
+      (if (length(m) > 0) m
+       else if (compiler.naming = 2) ("v" /+ string!(integer!(self.pname)))
+       else (Core/print_in_string(), ident(c,self.pname), Core/end_of_string()))
 
 c_string(c:c_producer, self:symbol) : string
  -> (Core/print_in_string(), ident(c,self), Core/end_of_string())
 
 // to remove
 string!(c:c_producer, self:Variable) : string
- -> (if (compiler.naming = 2) ("v" /+ string!(integer!(self.pname)))
-     else (Core/print_in_string(), ident(c,self.pname), Core/end_of_string()))
+ -> let m := c_vnames_lookup(self) in
+      (if (length(m) > 0) m
+       else if (compiler.naming = 2) ("v" /+ string!(integer!(self.pname)))
+       else (Core/print_in_string(), ident(c,self.pname), Core/end_of_string()))
 
 string!(c:c_producer, self:symbol) : string
  -> (Core/print_in_string(), ident(c,self), Core/end_of_string())
 
 // print a symbol for a variable
 [ident(c:c_producer,v:Variable) : void
- ->  if (compiler.naming = 2) princ("v" /+ string!(integer!(v.pname)))
-     else let s := v.pname, n := get(c.bad_names, s) in
-       (if (n = 0)
-       		(if (length(s.name) = 2 & s.name[1] = '_') //<sb> some compiler don't like 2 chars names starting by an underscore
-       			princ("us"),
-       		c_princ(string!(s)))
-        else c_princ@symbol(c.good_names[n])) ]
+ -> let m := c_vnames_lookup(v) in
+      (if (length(m) > 0) princ(m)
+       else if (compiler.naming = 2) princ("v" /+ string!(integer!(v.pname)))
+       else let s := v.pname, n := get(c.bad_names, s) in
+         (if (n = 0)
+				(if (length(s.name) = 2 & s.name[1] = '_') //<sb> some compiler don't like 2 chars names starting by an underscore
+					princ("us"),
+				c_princ(string!(s)))
+          else c_princ@symbol(c.good_names[n]))) ]
 
 
 // print a symbol for the structure definition
@@ -324,7 +330,7 @@ class_princ(c:c_producer,self:class) : void
  ->  use_as_output(OPT.outfile),
      let empty? := fsize(Core/get_disk_file(OPT.outfile).Core/file_path) = 0.0
      in (printf("/***** CLAIRE Compilation of file ~A.cl \n         [version ~A / safety ~S] *****/\n\n",
-              s, release(),compiler.safety),
+              c_comment_string(s), release(),compiler.safety),
        if empty?
          (printf("#include <claire.h>\n"),
          printf("#include <Kernel.h>\n"),
