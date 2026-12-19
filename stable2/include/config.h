@@ -16,11 +16,11 @@
 #define HAVE_SETENV 1
 
 /* HAVE_MMX_SUPPORT */
-#define HAVE_MMX_SUPPORT 1
+/* #undef HAVE_MMX_SUPPORT */
 
 
 /* sub system architecture */
-#define CLARCH "i386"
+#define CLARCH "arm"
 
 /* Define if you have editline library */
 #define CLEL 1
@@ -29,7 +29,7 @@
 #define CLSYSCOMPILER "g++"
 
 /* c++ compiler version */
-#define CLSYSCOMPILERVERSION "14.0.0"
+#define CLSYSCOMPILERVERSION "21.0.0"
 
 /* Define to 1 if you have the <arpa/inet.h> header file. */
 #define HAVE_ARPA_INET_H 1
@@ -110,7 +110,7 @@
 #define HAVE_MEMORY_H 1
 
 /* Define to 1 if MMX assembly is available. */
-#define HAVE_MMX_SUPPORT 1
+/* #undef HAVE_MMX_SUPPORT */
 
 /* Define to 1 if you have the <ndir.h> header file. */
 /* #undef HAVE_NDIR_H */

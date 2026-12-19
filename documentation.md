@@ -221,7 +221,7 @@ If you’re documenting “XlClaire” for developers, these are the **practical
 ## Appendix — Manual metadata
 
 From the HTML manual header:
-- Manual title: **claire v3.7.8 user manual**
+- Manual title: **claire v3.8.0 user manual**
 - Last updated: **Tue, 02 Apr 2024**
 - Authors include: Yves Caseau, Sylvain Benilan, Xavier Pechoultres (expert-solutions), Laurent Rebière (expert-solutions)
 
