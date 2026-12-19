@@ -905,7 +905,9 @@ claire/set_length(self:blob, n:integer) : void ->
 			self.write_index := 0))
 	else let maxn := self.alloc_length
 		in (if (n > maxn)
-				write_attempt(self, n - maxn)
+				(write_attempt(self, n),
+				 self.write_index := n,
+				 self.read_index :min n)
 			else 
 				(self.write_index :min n,
 				self.read_index :min n)))

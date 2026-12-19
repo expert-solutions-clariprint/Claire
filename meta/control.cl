@@ -766,38 +766,47 @@ self_eval(self:Error) : void
 // is macroexpanded into basic printing instructions
 //
 [self_eval(self:Printf) : any
- -> let larg := self.args,
- 		onport? := eval(larg[1]) % port,
- 		s := (if onport? larg[2] else larg[1])
-    in (if not(s % string)
-           error("[102] the first argument in ~S must be a string or a port", self)
-        else 
-        	let n := find(s, "~"),
-		         idx := 1,
-		         p := use_as_output((if onport? eval(larg[1]) else cout())),
-        		 nl := (if onport? 3 else 2),
-        		 len := length(s),
-		         col:integer := externC("current_color",integer),
-		         bold:integer := externC("current_bold",integer),
-		         ccol:integer := col,
-		         cbold:integer := bold
-		     in (while (0 < n & n < len)
-		          let m := s[n + 1] in
-		            (if (n > 1) (set_color(ccol,cbold),
-		            			color_princ(s, idx, n - 1),
-		            			externC("{ccol = current_color; cbold = current_bold;}")),
-		             if ('A' = m) (set_color(col,bold),princ(eval(larg[nl])), set_color(ccol,cbold))
-		             else if ('S' = m) (set_color(col,bold),print(eval(larg[nl])), set_color(ccol,cbold))
-		             else if ('I' = m) (set_color(col,bold),eval(larg[nl]),set_color(ccol,cbold)),
-		             if (m != '%') nl :+ 1,
-		             idx := n + 2,
-		             n := find(s, "~", idx)),
-		        if (idx <= len)
-		        	(set_color(ccol,cbold),
-		        	color_princ(s,idx,len)),
-		        set_color(col,bold),
-		        use_as_output(p)),
-            unknown)]
+ -> if not(self.args) error("[102] the first argument in ~S must be a string or a port", self)
+    else let larg := self.args,
+             first := eval(larg[1]),
+             onport? := first % port
+    in (if (onport? & length(larg) < 2) error("[102] missing format string in ~S", self),
+        let s := (if onport? larg[2] else first)
+        in (if not(s % string)
+               error("[102] the first argument in ~S must be a string or a port", self)
+            else
+                let n := find(s, "~"),
+                    idx := 1,
+                    p := use_as_output((if onport? first else cout())),
+                    nl := (if onport? 3 else 2),
+                    len := length(s),
+                    col:integer := externC("current_color",integer),
+                    bold:integer := externC("current_bold",integer),
+                    ccol:integer := col,
+                    cbold:integer := bold
+                in (try
+                     (while (0 < n & n < len)
+                        let m := s[n + 1] in
+                          (if (n > 1) (set_color(ccol,cbold),
+                                       color_princ(s, idx, n - 1),
+                                       externC("{ccol = current_color; cbold = current_bold;}")),
+                           if (m = 'A' | m = 'S' | m = 'I')
+                             (if (nl > length(larg))
+                                error("[102] missing argument in ~S", self)),
+                           if ('A' = m) (set_color(col,bold),princ(eval(larg[nl])), set_color(ccol,cbold))
+                           else if ('S' = m) (set_color(col,bold),print(eval(larg[nl])), set_color(ccol,cbold))
+                           else if ('I' = m) (set_color(col,bold),eval(larg[nl]),set_color(ccol,cbold)),
+                           if (m != '%') nl :+ 1,
+                           idx := n + 2,
+                           n := find(s, "~", idx)),
+                     if (idx <= len)
+                        (set_color(ccol,cbold),
+                         color_princ(s,idx,len)),
+                     set_color(col,bold),
+                     use_as_output(p))
+                    catch any
+                     (set_color(col,bold), use_as_output(p), close(exception!()))),
+                unknown))]
 
 // trace is refined in inspect.cl
 // If trace_output() is known, use it, else use current output.

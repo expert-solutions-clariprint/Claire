@@ -1833,10 +1833,15 @@ CL_INT ClaireAllocation::increaseChunk() {
   if (TOPLEVEL)
     Ctracef("Chunk congestion, increase chunk memory (2^%d)\n", logList - 18);
   entryList[logList] = NOTHING;
-  entryList[logList-1] = CmemoryAdr + maxList;
+  CL_INT oldHead = entryList[logList-1];
+  CL_INT newHead = CmemoryAdr + maxList;
+  entryList[logList-1] = newHead;
   Cmemory[maxList] = (1ul << (logList-1));
   Cmemory[maxList + CAR] = NOTHING;
-  Cmemory[maxList + FOLLOW] = NOTHING;
+  Cmemory[maxList + FOLLOW] = oldHead;
+  Cmemory[maxList + PREVIOUS] = NOTHING;
+  if(oldHead != NOTHING)
+    ADRTOPOIN(oldHead)[PREVIOUS] = newHead;
   maxList *= 2;
   consumed_gc = 0;
   consumed_exec = 0;
@@ -1906,7 +1911,7 @@ CL_INT ClaireAllocation::checkChunkIncrease(CL_INT idx, CL_INT n) {
 CL_INT ClaireAllocation::gcChunk(CL_INT n, CL_INT size, CL_INT *value, CL_INT *i) {
   chunk_hits++;
   gc("Chunk");                // we have not found a free (larger) chunk
-  if (size >= logList) checkChunkIncrease(2,n);
+  if (size >= logList) { *value = checkChunkIncrease(2,n); return 1; }
   if (entryList[size] != NOTHING)
     {*value = entryList[size];
      entryList[size] = ISCHUNK(ADRTOPOIN(*value)[FOLLOW]);        
@@ -1942,8 +1947,8 @@ CL_INT ClaireAllocation::newChunk(CL_INT n)
   if (size > logList) return checkChunkIncrease(1,n);
   if (entryList[size] == NOTHING) //<sb> not a free chunck! we have to find a chunck of a possible bigger size
      { 
-		 for (i = size; entryList[i] == NOTHING; i++) //<sb> find a free chunck of sufficent size	 
-         if (i > logList) break; //<sb> exceed memory allocation (-s i j -> logList = 18+i)
+		 for (i = size; i <= logList && entryList[i] == NOTHING; i++) //<sb> find a free chunck of sufficent size
+         ; //<sb> exceed memory allocation (-s i j -> logList = 18+i)
        for (j = i + 1; j <= logList; j++) //<sb> search a chunck larger than i that isn't free 
            if (entryList[j] != NOTHING) break;
        if ((i > logList) || (i < logList - 1 && j > logList))  // new anti-fragmentation device
@@ -3064,8 +3069,8 @@ CL_EXPORT bag *copy_bag(bag *l)
  if (obj->prealloc > m) m = obj->prealloc; //<sb> for store
  if (ClAlloc->statusGC != 2)  GC_PUSH(obj);  // v3.2.30
  OID *x = ClAlloc->makeContent(m);
-  //for (i = 1; i <= l->length ; i++) x[i] = (*l)[i];
-  upcpy(x+1,l->content+1,m); //<sb> v3.3.33
+  upcpy(x+1,l->content+1,l->length); //<sb> v3.3.33
+  for (i = l->length + 1; i <= m; i++) x[i] = 0;
  obj->length = l->length;
   obj->content = x;
   return obj;}}
@@ -4489,30 +4494,38 @@ CL_EXPORT CL_INT worldCongestion() {
     ClRes->fIndex >= ClAlloc->maxHist) {
   good = 0;
   if(ClAlloc->mem_auto) {
-    void *adr = realloc(ClRes->haiStack, 2 * ClAlloc->maxHist * sizeof(CL_INT*));
-    if(adr) {
-      ClRes->haiStack = (OID**)adr;
-      adr = realloc(ClRes->hviStack, 2 * ClAlloc->maxHist * sizeof(CL_INT));
-      if(adr) {
-        ClRes->hviStack = (OID*)adr;
-        adr = realloc(ClRes->hvoStack, 2 * ClAlloc->maxHist * sizeof(ClaireObject*));
-        if(adr) {
-          ClRes->hvoStack = (ClaireObject**)adr;
-          adr = realloc(ClRes->hafStack, 2 * ClAlloc->maxHist * sizeof(CL_INT*));
-          if(adr) {
-            ClRes->hafStack = (double**)adr;
-            adr = realloc(ClRes->hvfStack, 4 * ClAlloc->maxHist * sizeof(double));
-            if(adr) {
-              ClRes->hvfStack = (double*)adr;
-              adr = realloc(ClRes->haoStack, 2 * ClAlloc->maxHist * sizeof(CL_INT*));
-              if(adr) {
-                ClRes->haoStack = (OID**)adr;
-                good = 1;
-                PortObject *p = ClEnv->cout;
-                ClEnv->cout = ClEnv->ctrace;
-                princ_string("World stack congestion, increase memory.\n");
-                ClEnv->cout = p;
-                ClAlloc->maxHist *= 2;}}}}}}}} return good; }
+    CL_INT oldHist = ClAlloc->maxHist;
+    CL_INT newHist = 2 * oldHist;
+    OID **nai = (OID**)malloc((size_t)newHist * sizeof(OID*));
+    OID *nvi = (OID*)malloc((size_t)newHist * sizeof(OID));
+    ClaireObject **nvo = (ClaireObject**)malloc((size_t)newHist * sizeof(ClaireObject*));
+    double **naf = (double**)malloc((size_t)newHist * sizeof(double*));
+    double *nvf = (double*)malloc((size_t)newHist * sizeof(double));
+    OID **nao = (OID**)malloc((size_t)newHist * sizeof(OID*));
+    if(nai && nvi && nvo && naf && nvf && nao) {
+      memcpy(nai, ClRes->haiStack, (size_t)oldHist * sizeof(OID*));
+      memcpy(nvi, ClRes->hviStack, (size_t)oldHist * sizeof(OID));
+      memcpy(nvo, ClRes->hvoStack, (size_t)oldHist * sizeof(ClaireObject*));
+      memcpy(naf, ClRes->hafStack, (size_t)oldHist * sizeof(double*));
+      memcpy(nvf, ClRes->hvfStack, (size_t)oldHist * sizeof(double));
+      memcpy(nao, ClRes->haoStack, (size_t)oldHist * sizeof(OID*));
+      free(ClRes->haiStack); ClRes->haiStack = nai;
+      free(ClRes->hviStack); ClRes->hviStack = nvi;
+      free(ClRes->hvoStack); ClRes->hvoStack = nvo;
+      free(ClRes->hafStack); ClRes->hafStack = naf;
+      free(ClRes->hvfStack); ClRes->hvfStack = nvf;
+      free(ClRes->haoStack); ClRes->haoStack = nao;
+      good = 1;
+      PortObject *p = ClEnv->cout;
+      ClEnv->cout = ClEnv->ctrace;
+      princ_string("World stack congestion, increase memory.\n");
+      ClEnv->cout = p;
+      ClAlloc->maxHist = newHist;
+    } else {
+      free(nai); free(nvi); free(nvo); free(naf); free(nvf); free(nao);
+    }
+  }
+  } return good; }
 
 // add one new world
 CL_EXPORT void world_push ()
@@ -5256,32 +5269,40 @@ CL_INT PortObject::puts(const char *data, CL_INT sz) {
 void PortObject::put(CL_INT n) {
   char sprintfbuf[32];
 #ifdef __LP64__
-  CL_INT len = sprintf(sprintfbuf,"%ld",n);
+  CL_INT len = snprintf(sprintfbuf,sizeof(sprintfbuf),"%ld",n);
 #else
-  CL_INT len = sprintf(sprintfbuf,"%d",n);
+  CL_INT len = snprintf(sprintfbuf,sizeof(sprintfbuf),"%d",n);
 #endif
+  if(len > (CL_INT)sizeof(sprintfbuf) - 1) len = sizeof(sprintfbuf) - 1;
   Core.write_port->fcall((CL_INT)this, (CL_INT)sprintfbuf, len);
 }
 
-static CL_INT fixdot(char* sprintfbuf) {
-  CL_INT i = 0, len = strlen(sprintfbuf);
+static CL_INT fixdot(char* sprintfbuf, size_t size) {
+  size_t i = 0, len = strlen(sprintfbuf);
    for(;i < len;i++) {
      if(sprintfbuf[i] == '.') return 1;
      if(sprintfbuf[i] == ',') return 1;
-     if(sprintfbuf[i] == 'e') return 0;
+     if(sprintfbuf[i] == 'e' || sprintfbuf[i] == 'E') return 0;
    }
-   strcat(sprintfbuf,".0");
+   if(len + 2 < size) {
+     sprintfbuf[len] = '.';
+     sprintfbuf[len + 1] = '0';
+     sprintfbuf[len + 2] = '\0';
+   }
    return 0;
 }
 
 void PortObject::put(double x) {
-  char sprintfbuf[256];
-  sprintf(sprintfbuf,"%f",x);
-  if(fixdot(sprintfbuf)) {
-    while (sprintfbuf[strlen(sprintfbuf) - 1] == '0')
-      sprintfbuf[strlen(sprintfbuf) - 1] = 0;
-    if(sprintfbuf[strlen(sprintfbuf) - 1] == '.')
-      sprintfbuf[strlen(sprintfbuf)] = '0';
+  char sprintfbuf[512];
+  snprintf(sprintfbuf,sizeof(sprintfbuf),"%f",x);
+  if(fixdot(sprintfbuf,sizeof(sprintfbuf))) {
+    size_t len = strlen(sprintfbuf);
+    while (len > 0 && sprintfbuf[len - 1] == '0')
+      sprintfbuf[--len] = 0;
+    if(len > 0 && sprintfbuf[len - 1] == '.' && len + 1 < sizeof(sprintfbuf)) {
+      sprintfbuf[len] = '0';
+      sprintfbuf[len + 1] = '\0';
+    }
   }
   if(strcmp(sprintfbuf,"-0.0") == 0)
     Core.write_port->fcall((CL_INT)this, (CL_INT)"0.0", 3);
@@ -5291,14 +5312,14 @@ void PortObject::put(double x) {
 
 // v3.2.54   pretty-print
 void PortObject::prettyp(double x) {
-  char sprintfbuf[256];
+  char sprintfbuf[512];
   double y = (CL_INT)floor(x);
   if (x > CLMINFLOAT && x < CLMAXFLOAT && y == x)
-    sprintf(sprintfbuf,"%#.1f",x);
+    snprintf(sprintfbuf,sizeof(sprintfbuf),"%#.1f",x);
   else if (y == 0.0 || ( (x - y) / y > 1e-5 && DECIMAL(x)))
-    sprintf(sprintfbuf,"%g",x);               // easy print is OK
-  else sprintf(sprintfbuf,"%0.10g",x);          // v3.2.54
-  fixdot(sprintfbuf);
+    snprintf(sprintfbuf,sizeof(sprintfbuf),"%g",x);               // easy print is OK
+  else snprintf(sprintfbuf,sizeof(sprintfbuf),"%0.10g",x);          // v3.2.54
+  fixdot(sprintfbuf,sizeof(sprintfbuf));
   if(strcmp(sprintfbuf,"-0.0") == 0)
     Core.write_port->fcall((CL_INT)this, (CL_INT)"0.0", 3);
   else
@@ -5360,7 +5381,7 @@ CL_EXPORT tuple *freadline_port6(PortObject* p, bag *seps, ClaireBoolean *sensit
     if(databuf == 0) Cerror(61,_string_("freadline @ bag"),0);
     CL_INT buflen = 256;
     separator_context *separators  = new separator_context[seps->length];
-    separator_context *separator;
+    separator_context *separator = NULL;
     if(separators == 0) {
       free(databuf);
       Cerror(61,_string_("freadline @ bag"),0);
@@ -5493,7 +5514,7 @@ CL_EXPORT tuple *freadline_port6(PortObject* p, bag *seps, ClaireBoolean *sensit
       }
       if (matched) break;
     }
-    oid = separator->oid;
+    oid = (matched && separator) ? separator->oid : _string_("");
     delete [] separators;
     char * sres = GC_STRING(copy_string1(databuf, matched ? (travel - databuf - seplen) : n));
     free(databuf);
@@ -5568,11 +5589,9 @@ CL_EXPORT OID read_octal_port(PortObject* p) {
   while(p->firstc >= '0' && p->firstc <= '7') {
     res = 8.0 * res + (double)(p->firstc - '0');
     t++;
-    if(t == 3 && reading_a_string) break;
+    if(t == 2 && reading_a_string) { p->getNext(); break; }
     p->getNext();
-    if((reading_a_string && p->firstc == '\\') ||
-      (p->firstc <= '0' && p->firstc >= '7'))
-      {p->getNext();break;}
+    if(reading_a_string && p->firstc == '\\') break;
   }
   if (res >= CLMINFLOAT && res <= CLMAXFLOAT) return ((CL_INT) res);     // rean an int
     else return _float_(res);}
@@ -5722,7 +5741,6 @@ CL_EXPORT OID read_ident_port(PortObject* p) {
         { read_escaped = 1;
         reading_a_string = 1;
         OID num = read_number_port(p);
-        if ((ClEnv->verbose = -1))
         reading_a_string = 0;
         read_escaped = 0;
         if(INTEGERP(num) == 0)
@@ -6013,15 +6031,20 @@ ClaireBoolean *ClaireCollection::contains(OID oself)
 // copy an object (or an item) */
 CL_EXPORT ClaireObject *copy_object(ClaireObject *x)
 {CL_INT i,m = *SLOTADR(x,0);
+ if (m >= OPTIMIZE && x->isa && x->isa->prototype)
+   m = x->isa->prototype->length;
+ if (m < 1) m = 1;
  ClaireObject *y = (ClaireObject *) ClAlloc->makeAny(m);
+ ClaireObject *savedNew = ClAlloc->currentNew;
  ClAlloc->currentNew = y;
+ y->isa = x->isa;
+ for (i = 1; i<= m; i++) *SLOTADR(y,i) = *SLOTADR(x,i);
 
  if (Kernel._freeable_object && INHERIT(x->isa, Kernel._freeable_object))
   Kernel._freeable_object->instances->addFast(_oid_(y));
  else if (x->isa->open != 4)
   x->isa->instances->addFast(_oid_(y));
- for (i = 1; i<= m; i++) *SLOTADR(y,i) = *SLOTADR(x,i);
- ClAlloc->currentNew = NULL;
+ ClAlloc->currentNew = savedNew;
  return y;
 }
 
@@ -6083,17 +6106,18 @@ CL_EXPORT ClaireBoolean *boolean_I_any(OID n)
 CL_EXPORT CL_INT CL_Address(OID x) {return ADR(x);}
 
 CL_EXPORT char *CL_Oid(OID x)
-{char *s = make_string_integer(15,ClRes->ascii[32]);
+{char buf[32];
 #ifdef __LP64__
-  CL_INT n = sprintf(s,"%lu",x);
+  CL_INT n = snprintf(buf,sizeof(buf),"%lu",x);
 #else
-  CL_INT n = sprintf(s,"%u",x);
+  CL_INT n = snprintf(buf,sizeof(buf),"%u",x);
 #endif
-  *((CL_INT*)s - 1) = n;
+  char *s = ClAlloc->makeString(n);
+  if(n) memcpy(s,buf,n);
   return s;}
 
 CL_EXPORT OID CL_Oid_inv(char *s)
-{OID x;
+{OID x = 0;
 #ifdef __LP64__
 	sscanf(s,"%lu",&x);
 #else
@@ -6567,7 +6591,7 @@ OID property::operator() (OID arg1, OID arg2, OID arg3, OID arg4, OID arg5,
                           OID arg16, OID arg17, OID arg18)
 {PUSH(arg1); PUSH(arg2); PUSH(arg3); PUSH(arg4); PUSH(arg5);PUSH(arg6);PUSH(arg7);PUSH(arg8);
  PUSH(arg9); PUSH(arg10);PUSH(arg11); PUSH(arg12); PUSH(arg13); PUSH(arg14); PUSH(arg15);PUSH(arg16);
- PUSH(arg17);PUSH(arg8);
+ PUSH(arg17);PUSH(arg18);
  return stack_apply(18); }
 
 OID property::operator() (OID arg1, OID arg2, OID arg3, OID arg4, OID arg5,
@@ -6669,7 +6693,7 @@ CL_INT table::insertHash (list *l, OID x, OID val)
         if ((*l)[i] == CNULL) {(*l)[i] = x; (*l)[i+1] = val; return 1;}
      for (i = 1; i < entry; i = i + 2)
         if ((*l)[i] == CNULL) {(*l)[i] = x; (*l)[i + 1] = val; return 1;}
-     return 1;}
+     return 0;}
 
 // -------------------- API functions -----------------------------------
 
@@ -6865,7 +6889,6 @@ CL_EXPORT ClaireObject * find_which_property1(property *p,CL_INT n,ClaireClass *
   static ClaireClass *lcl;
   static ClaireClass *lany;
   static ClaireClass *lint;
-  static ClaireClass* sts[21];
   if (p->dictionary == CTRUE) return hashget_class(c, p);
   else {
     if(lla == 0) {
@@ -6881,6 +6904,8 @@ CL_EXPORT ClaireObject * find_which_property1(property *p,CL_INT n,ClaireClass *
     CL_INT *st = ClEnv->stack;
     CL_INT j = 1;
     CL_INT  y = n;
+    if (x < 0 || x > 20) return CFALSE;
+    ClaireClass* sts[21];
     //<sb> fill a cache of arguments sorts
     for(;j <= x; j++) {
       CL_INT d = st[y++];
@@ -6987,23 +7012,86 @@ CL_INT match(char** s, char* m) {
 CL_EXPORT void Ctracef(char* format, ...) {
   PortObject* p = ClEnv->cout;
   ClEnv->cout = get_device_port1(ClEnv->ctrace);
-    va_list argList; va_start(argList, format);
-        char buf[10]; strcpy(buf,"%xxxxxxxx");
-        char *formater = (char*)buf; char* fmt;
-        while(*format) {
-           if(!IS("%")) {
-               char tmp[] = "c";
-               *tmp = *format++;
-               princ_string(tmp); }
-           else if(IS("%")) princ_string("%");
-           else { fmt = formater + 1; // resolve formater
-                  do {*fmt++ = *format;}
-                  while(!(IS("d")||IS("f")||IS("i")||IS("u")||IS("x")||IS("X")||
-                          IS("s")||IS("c")||IS("g")||IS("e")||IS("E")||IS("o")));
-                  *fmt = '\0'; char buffer[2024];
-                  sprintf(buffer, formater, va_arg(argList, void*));
-                  princ_string(buffer); } }
-        ClEnv->cout = p;
+  va_list argList; va_start(argList, format);
+  char spec[64];
+  while(*format) {
+    if(*format != '%') {
+      char tmp[2]; tmp[0] = *format++; tmp[1] = '\0';
+      princ_string(tmp);
+      continue;
+    }
+    format++;
+    if(*format == '%') { princ_string("%"); format++; continue; }
+    if(*format == '\0') { princ_string("%"); break; }
+    CL_INT slen = 0;
+    spec[slen++] = '%';
+    // flags, width, precision
+    while(*format && strchr("-+ #0", *format) && slen < (CL_INT)sizeof(spec) - 8)
+      spec[slen++] = *format++;
+    while(*format >= '0' && *format <= '9' && slen < (CL_INT)sizeof(spec) - 8)
+      spec[slen++] = *format++;
+    if(*format == '.' && slen < (CL_INT)sizeof(spec) - 8) {
+      spec[slen++] = *format++;
+      while(*format >= '0' && *format <= '9' && slen < (CL_INT)sizeof(spec) - 8)
+        spec[slen++] = *format++;
+    }
+    // length modifiers
+    CL_INT lmod = 0; // 0 none, 1 l, 2 ll, 3 h, 4 hh
+    if(*format == 'l' && slen < (CL_INT)sizeof(spec) - 4) {
+      spec[slen++] = *format++; lmod = 1;
+      if(*format == 'l' && slen < (CL_INT)sizeof(spec) - 4) {
+        spec[slen++] = *format++; lmod = 2;
+      }
+    } else if(*format == 'h' && slen < (CL_INT)sizeof(spec) - 4) {
+      spec[slen++] = *format++; lmod = 3;
+      if(*format == 'h' && slen < (CL_INT)sizeof(spec) - 4) {
+        spec[slen++] = *format++; lmod = 4;
+      }
+    } else if(*format == 'z' && slen < (CL_INT)sizeof(spec) - 4) {
+      spec[slen++] = *format++; lmod = 5;
+    }
+    char conv = *format;
+    if(conv == '\0') { princ_string(spec); break; }
+    format++;
+    if(!strchr("diuoxXfFeEgGcs", conv)) {
+      spec[slen] = '\0';
+      princ_string(spec);
+      continue;
+    }
+    spec[slen++] = conv;
+#ifdef __LP64__
+    if(lmod == 0 && strchr("diuoxX", conv)) {
+      spec[slen - 1] = 'l';
+      spec[slen++] = conv;
+      lmod = 1;
+    }
+#endif
+    spec[slen] = '\0';
+    char buffer[1024];
+    if(conv == 's') {
+      char *arg = va_arg(argList, char*);
+      snprintf(buffer, sizeof(buffer), spec, arg);
+    } else if(conv == 'c') {
+      int arg = va_arg(argList, int);
+      snprintf(buffer, sizeof(buffer), spec, arg);
+    } else if(conv == 'd' || conv == 'i') {
+      if(lmod == 1) { long arg = va_arg(argList, long); snprintf(buffer, sizeof(buffer), spec, arg); }
+      else if(lmod == 2) { long long arg = va_arg(argList, long long); snprintf(buffer, sizeof(buffer), spec, arg); }
+      else if(lmod == 5) { size_t arg = va_arg(argList, size_t); snprintf(buffer, sizeof(buffer), spec, arg); }
+      else { int arg = va_arg(argList, int); snprintf(buffer, sizeof(buffer), spec, arg); }
+    } else if(conv == 'u' || conv == 'o' || conv == 'x' || conv == 'X') {
+      if(lmod == 1) { unsigned long arg = va_arg(argList, unsigned long); snprintf(buffer, sizeof(buffer), spec, arg); }
+      else if(lmod == 2) { unsigned long long arg = va_arg(argList, unsigned long long); snprintf(buffer, sizeof(buffer), spec, arg); }
+      else if(lmod == 5) { size_t arg = va_arg(argList, size_t); snprintf(buffer, sizeof(buffer), spec, arg); }
+      else { unsigned int arg = va_arg(argList, unsigned int); snprintf(buffer, sizeof(buffer), spec, arg); }
+    } else {
+      double arg = va_arg(argList, double);
+      snprintf(buffer, sizeof(buffer), spec, arg);
+    }
+    princ_string(buffer);
+  }
+  va_end(argList);
+  ClEnv->cout = p;
 }
 
 
@@ -7114,6 +7202,73 @@ CL_EXPORT char *copy_string1(char *s, CL_INT len)
   memcpy(a,s,len);
   return a; }
 
+// safe float formatting: only literal text and one floating conversion
+CL_EXPORT char *claire_strffloat(char *fmt, double d) {
+  if(fmt == NULL) fmt = "%.17g";
+  char clean[512];
+  CL_INT ci = 0, convs = 0;
+  const char *p = fmt;
+  while(*p) {
+    if(*p != '%') {
+      if(ci >= (CL_INT)sizeof(clean) - 8) Cerror(61,_string_("strffloat @ string"),0);
+      clean[ci++] = *p++;
+      continue;
+    }
+    p++;
+    if(*p == '%') {
+      if(ci >= (CL_INT)sizeof(clean) - 8) Cerror(61,_string_("strffloat @ string"),0);
+      clean[ci++] = '%'; clean[ci++] = '%'; p++;
+      continue;
+    }
+    char spec[64];
+    CL_INT si = 0;
+    spec[si++] = '%';
+    while(*p && strchr("-+ #0", *p)) {
+      if(si >= (CL_INT)sizeof(spec) - 4) Cerror(61,_string_("strffloat @ string"),0);
+      spec[si++] = *p++;
+    }
+    CL_INT width = 0, hasw = 0;
+    while(*p >= '0' && *p <= '9') {
+      hasw = 1;
+      if(width < 100000) width = width * 10 + (*p - '0');
+      if(si >= (CL_INT)sizeof(spec) - 4) Cerror(61,_string_("strffloat @ string"),0);
+      spec[si++] = *p++;
+    }
+    if(*p == '*' || (hasw && width > 1024))
+      Cerror(61,_string_("strffloat @ string"),0);
+    if(*p == '.') {
+      if(si >= (CL_INT)sizeof(spec) - 4) Cerror(61,_string_("strffloat @ string"),0);
+      spec[si++] = *p++;
+      if(*p == '*') Cerror(61,_string_("strffloat @ string"),0);
+      CL_INT prec = 0;
+      while(*p >= '0' && *p <= '9') {
+        if(prec < 100000) prec = prec * 10 + (*p - '0');
+        if(si >= (CL_INT)sizeof(spec) - 4) Cerror(61,_string_("strffloat @ string"),0);
+        spec[si++] = *p++;
+      }
+      if(prec > 1024) Cerror(61,_string_("strffloat @ string"),0);
+    }
+    if(*p == 'l' || *p == 'L') p++;
+    char conv = *p;
+    if(conv == '\0' || strchr("eEfFgGaA", conv) == NULL)
+      Cerror(61,_string_("strffloat @ string"),0);
+    p++;
+    if(++convs > 1) Cerror(61,_string_("strffloat @ string"),0);
+    if(si >= (CL_INT)sizeof(spec) - 2) Cerror(61,_string_("strffloat @ string"),0);
+    spec[si++] = conv;
+    spec[si] = '\0';
+    if(ci + si + 1 >= (CL_INT)sizeof(clean)) Cerror(61,_string_("strffloat @ string"),0);
+    memcpy(clean + ci, spec, si);
+    ci += si;
+  }
+  clean[ci] = '\0';
+  int needed = snprintf(NULL, 0, clean, d);
+  if(needed < 0 || needed > 65536) Cerror(61,_string_("strffloat @ string"),0);
+  char *res = ClAlloc->makeString(needed);
+  snprintf(res, (size_t)needed + 1, clean, d);
+  return res;
+}
+
 
 // equality on strings
 CL_EXPORT ClaireBoolean *equal_string(register char *s1, register char *s2)
@@ -7139,7 +7294,10 @@ CL_EXPORT ClaireBoolean *insensitive_equal_string1(register char *s1, register c
 
 //<sb> horific but does the job!
 CL_EXPORT void color_princ_string2(char *s, CL_INT i, CL_INT j)
-{ if (i < 1) i = 1; if (j < 1) j = 1;
+{ CL_INT len = LENGTH_STRING(s);
+  if (i < 1) i = 1;
+  if (j > len) j = len;
+  if (i > j || len <= 0) return;
   PortObject *pout = ClEnv->cout;
   if(pout == 0) return;
   char *end = s + j;
@@ -7246,8 +7404,10 @@ CL_EXPORT void princ_string1(char *s, CL_INT i, CL_INT j) {
   if(COLOR == 2) {color_princ_string2(s,i,j); return;}
   CL_INT len = LENGTH_STRING(s);
   if(len == 0) return;
+  if (i < 1) i = 1;
   if (j > len) j = len;
   if (i > len) i = len;
+  if (i > j) return;
   Core.write_port->fcall((CL_INT)ClEnv->cout, (CL_INT)(s+i-1), j-i+1);
 }
 
@@ -7258,12 +7418,12 @@ CL_EXPORT void princ_string(char *s) {
 
 //<sb> add the ability to output in hexa
 CL_EXPORT char* hex_I_integer(CL_INT i) {
-  char buf[10] = {'\0','\0','\0','\0','\0','\0','\0','\0','\0','\0'};
+  char buf[32] = {'\0'};
   CL_INT j = 0;
 #ifdef __LP64__
-  sprintf(buf, "%8lX", i);
+  snprintf(buf, sizeof(buf), "%8lX", i);
 #else
-  sprintf(buf, "%8X", i);
+  snprintf(buf, sizeof(buf), "%8X", i);
 #endif
   while(j < 8 && buf[j] == ' ') {buf[j] = '0';j++;}
   return copy_string(buf);
@@ -7361,7 +7521,7 @@ CL_EXPORT char *substring_string(char *ss, CL_INT n, CL_INT m)
   if(n < 0) n = l + 1 + n;
   if(m < 0) m = l + 1 + m;
   if(m > l) m = l;
-  if (n < 1 || n > l || m < 1) return "";
+  if (n < 1 || n > l || m < 1 || m < n) return "";
   CL_INT len = 1 + m - n;
   char* a = ClAlloc->makeString(len);
   if(len) memcpy(a, ss + n - 1, len);
@@ -7879,20 +8039,22 @@ CL_EXPORT void setenv_string(char *v) {
   if(_putenv(v))
 #else
 #ifdef HAVE_SETENV
-  char  var[256];
-  char *pvar = var;
-  while(*v && *v != '=') {
-    *pvar = *v;
-    pvar++;
-    if (pvar - var == 256)
-      Cerrorno(64,_string_(v),0);
-    v++;
-  }
-  *pvar = '\0';
-  v++;
-  if(setenv(var,v,1))
+  char *eq = strchr(v, '=');
+  if(eq == NULL)
+    Cerrorno(64,_string_(v),0);
+  size_t nlen = (size_t)(eq - v);
+  char *var = (char*)malloc(nlen + 1);
+  if(var == NULL)
+    CL_error_alloc();
+  memcpy(var, v, nlen);
+  var[nlen] = '\0';
+  int rc = setenv(var, eq + 1, 1);
+  free(var);
+  if(rc)
 #else
   CL_INT len = LENGTH_STRING(v);
+  if(strchr(v, '=') == NULL)
+    Cerrorno(64,_string_(v),0);
   char *cp = (char*)malloc(len+1);
   if (cp == NULL)
     Cerrorno(64,_string_(v),0);
@@ -7992,14 +8154,18 @@ public:
 TzSet TzSet::single = TzSet();
 
 CL_EXPORT char *tzset_string(char *tz) {
-   char *oldtz;
-   oldtz = getenv("TZ");
-  char tmp[256];
-  strcpy(tmp,"TZ=");
-  strcat(tmp,tz);
+  char *oldtz = getenv("TZ");
+  char *oldcopy = oldtz ? copy_string(oldtz) : NULL;
+  size_t tzlen = strlen(tz);
+  char *tmp = (char*)malloc(tzlen + 4);
+  if(tmp == NULL)
+    CL_error_alloc();
+  memcpy(tmp, "TZ=", 3);
+  memcpy(tmp + 3, tz, tzlen + 1);
   setenv_string(tmp);
+  free(tmp);
   tzset();
-  if (oldtz) return copy_string(oldtz);
+  if (oldcopy) return oldcopy;
   return "";
 }
 
@@ -8156,6 +8322,7 @@ CL_EXPORT char* getlocale_integer(CL_INT cat) {
 //<sb> returns the date built with day month year hour minute second
 CL_EXPORT double make_date_integer(CL_INT D, CL_INT M, CL_INT Y, CL_INT h, CL_INT m, CL_INT s) {
   struct tm atm;
+  memset(&atm, 0, sizeof(atm));
   atm.tm_sec = s;
   atm.tm_min = m;
   atm.tm_hour = h;
@@ -8204,6 +8371,7 @@ CL_EXPORT double make_date_string(char *self) {
   char* old_tz = NULL;
   tz_name[0] = '\0';
   char month_name[4];
+  month_name[0] = '\0';
 
 #ifdef __LP64__
 //xp Sat, 10 Dec 2005 16:31:11 GMT ; RFC 1123, standard Internet Time, always in GMT 
@@ -8224,7 +8392,7 @@ else if (sscanf(self, "%ld-%ld-%ld%1[T ]%ld:%ld:%ld %1[-+]%2ld:%2ld", &y, &m, &d
   else if (sscanf(self, "%ld/%ld/%ld%1[T ]%ld:%ld:%ld", &d, &m, &y, &sep, &H, &M, &S) == 7) {}
   else if (sscanf(self, "%ld/%ld/%ld%1[T ]%ld:%ld", &d, &m, &y, &sep, &H, &M) == 6) {S = 0;}
   else if (sscanf(self, "%ld/%ld/%ld", &d, &m, &y) == 3) {H = 0;M = 0;S = 0;}
-  else if (sscanf(self, "%ld/%ld", &d, &m) == 3) {H = 0;M = 0;S = 0;}
+  else if (sscanf(self, "%ld/%ld", &d, &m) == 2) {H = 0;M = 0;S = 0;}
   else if (sscanf(self, "%ld-%ld-%ld", &y, &m, &d) == 3) {H = 0;M = 0;S = 0;}
   else if (sscanf(self, "%ld:%ld:%ld", &H, &M, &S) == 3) {d = 1;m = 1;y = 1970;}
   else if (sscanf(self, "%ld:%ld", &H, &M) == 2) {d = 1;m = 1;y = 1970;S = 0;}
@@ -8248,7 +8416,7 @@ else if (sscanf(self, "%ld-%ld-%ld%1[T ]%ld:%ld:%ld %1[-+]%2ld:%2ld", &y, &m, &d
     else if (sscanf(self, "%d/%d/%d%1[T ]%d:%d:%d", &d, &m, &y, &sep, &H, &M, &S) == 7) {}
     else if (sscanf(self, "%d/%d/%d%1[T ]%d:%d", &d, &m, &y, &sep, &H, &M) == 6) {S = 0;}
     else if (sscanf(self, "%d/%d/%d", &d, &m, &y) == 3) {H = 0;M = 0;S = 0;}
-    else if (sscanf(self, "%d/%d", &d, &m) == 3) {H = 0;M = 0;S = 0;}
+    else if (sscanf(self, "%d/%d", &d, &m) == 2) {H = 0;M = 0;S = 0;}
     else if (sscanf(self, "%d-%d-%d", &y, &m, &d) == 3) {H = 0;M = 0;S = 0;}
     else if (sscanf(self, "%d:%d:%d", &H, &M, &S) == 3) {d = 1;m = 1;y = 1970;}
     else if (sscanf(self, "%d:%d", &H, &M) == 2) {d = 1;m = 1;y = 1970;S = 0;}
@@ -8331,24 +8499,26 @@ CL_EXPORT OID make_date_string_(char *self) {
 CL_EXPORT double make_time_string(char *self) {
   GC_BIND;
   struct tm atm; // set to January 1, 1970
+  memset(&atm, 0, sizeof(atm));
   atm.tm_isdst = 0;
   atm.tm_year = 70;
   atm.tm_mon = 0;
   atm.tm_mday = 1;
   atm.tm_min = 0;
     atm.tm_sec = 0;
-    if (occurrence_string(self,":") == 0)
+  CL_INT occ = occurrence_string(self,":");
+    if (occ == 0)
        atm.tm_hour = integer_I_string(self);
-  else if (occurrence_string(self,":") == 1)
+  else if (occ == 1)
        { list * l = GC_OBJECT(list,explode_string(self,":"));
-        atm.tm_hour = (*Kernel.integer_I)((*(l))[1]);
-        atm.tm_min = (*Kernel.integer_I)((*(l))[2]);
+        if (l->length >= 1) atm.tm_hour = (*Kernel.integer_I)(l->content[1]);
+        if (l->length >= 2) atm.tm_min = (*Kernel.integer_I)(l->content[2]);
         }
-  else if (occurrence_string(self,":") == 2)
+  else if (occ == 2)
        { list * l = GC_OBJECT(list,explode_string(self,":"));
-        atm.tm_hour = (*Kernel.integer_I)((*(l))[1]);
-        atm.tm_min = (*Kernel.integer_I)((*(l))[2]);
-        atm.tm_sec = (*Kernel.integer_I)((*(l))[3]);
+        if (l->length >= 1) atm.tm_hour = (*Kernel.integer_I)(l->content[1]);
+        if (l->length >= 2) atm.tm_min = (*Kernel.integer_I)(l->content[2]);
+        if (l->length >= 3) atm.tm_sec = (*Kernel.integer_I)(l->content[3]);
        }
     time_t t;
     t = mktime(&atm);
@@ -8363,6 +8533,7 @@ CL_EXPORT OID make_time_string_(char *self) {
 
 CL_EXPORT double make_time_integer(CL_INT h, CL_INT m, CL_INT s) {
   struct tm atm; // set to January 1, 1970
+  memset(&atm, 0, sizeof(atm));
   atm.tm_isdst = 0;
   atm.tm_year = 70;
   atm.tm_mon = 0;
@@ -8740,18 +8911,24 @@ CL_EXPORT char *entry_string1(char *self,char *wild) {
 #else
   DIR* fd = opendir(self);
   struct dirent* dp;
-  char path[8192];
   CL_INT isdir = 1;
   struct stat sb;
   if(fd) {
     while((dp = readdir(fd))) {
-      strcpy(path, self);
-      strcat(path,"/");
-      strcat(path,dp->d_name);
+      size_t slen = strlen(self), nlen = strlen(dp->d_name);
+      char *path = (char*)malloc(slen + nlen + 2);
+      if(path == NULL) {
+        closedir(fd);
+        CL_error_alloc();
+      }
+      memcpy(path, self, slen);
+      path[slen] = '/';
+      memcpy(path + slen + 1, dp->d_name, nlen + 1);
       isdir = 1;
       if(stat(path, &sb) != -1) {
         isdir = ((sb.st_mode) & S_IFMT) == S_IFDIR;
       }
+      free(path);
       if(!isdir && strcmp(dp->d_name,".") && strcmp(dp->d_name,"..") &&
         (wild == 0 || match_wildcard_ask_string(dp->d_name,wild) == CTRUE)) {
         res = copy_string(dp->d_name);
@@ -8811,11 +8988,19 @@ CL_EXPORT void fcopy_string(char *self, char *trg) {
   CL_INT mode = 0;
   char buf[1024];
   struct stat sb;
-  if(stat(self, &sb) == -1) Cerrorno(91,_string_(self),_string_("fcopy"));
-  mode = sb.st_mode;
-  CL_INT f = open(self, O_RDONLY, S_IRUSR|S_IWUSR|S_IRGRP|S_IROTH);  
+  CL_INT f = open(self, O_RDONLY, S_IRUSR|S_IWUSR|S_IRGRP|S_IROTH);
   if(f == -1) Cerrorno(36,_string_(self),0);
-  CL_INT t = open(trg, O_WRONLY|O_APPEND|O_TRUNC|O_CREAT, S_IRUSR|S_IWUSR|S_IRGRP|S_IROTH);
+  if(fstat(f, &sb) == -1) {
+    ::close(f);
+    Cerrorno(91,_string_(self),_string_("fcopy"));
+  }
+  mode = sb.st_mode;
+  struct stat tsb;
+  if(stat(trg, &tsb) == 0 && tsb.st_dev == sb.st_dev && tsb.st_ino == sb.st_ino) {
+    ::close(f);
+    return;
+  }
+  CL_INT t = open(trg, O_WRONLY|O_TRUNC|O_CREAT, S_IRUSR|S_IWUSR|S_IRGRP|S_IROTH);
   if(t == -1) {
     ::close(f);
     Cerrorno(36,_string_(trg),0);
@@ -8825,18 +9010,30 @@ CL_EXPORT void fcopy_string(char *self, char *trg) {
 		_setmode(t, _O_BINARY);
 	#endif
   while(1) {
-    CL_INT n = read(f, buf, 1024);
+    ssize_t n;
+    do {
+      n = read(f, buf, sizeof(buf));
+    } while(n == -1 && errno == EINTR);
     if(n == -1) {
       ::close(f);
       ::close(t);
       Cerrorno(84,_string_(self),_string_(trg));
     }
     if(n == 0) break;
-    n = ::write(t, buf, n);
-    if(n == -1) {
-      ::close(f);
-      ::close(t);
-      Cerrorno(84,_string_(self),_string_(trg));
+    char *p = buf;
+    ssize_t left = n;
+    while(left > 0) {
+      ssize_t w;
+      do {
+        w = ::write(t, p, (size_t)left);
+      } while(w == -1 && errno == EINTR);
+      if(w == -1) {
+        ::close(f);
+        ::close(t);
+        Cerrorno(84,_string_(self),_string_(trg));
+      }
+      p += w;
+      left -= w;
     }
   }
   ::close(f);
@@ -9811,6 +10008,24 @@ CL_EXPORT list *explode_char_string(char *self, char sep) {
 CL_EXPORT list * explode_string(char *self,char *sep) {
   CL_INT seplen = LENGTH_STRING(sep);
   if(seplen == 1) return explode_char_string(self, *sep);
+  if(seplen <= 0) {
+    // Empty separator: split into single characters (bounded).
+    GC_RESERVE(1);
+    list *l = list::empty(Kernel._string);
+    CL_INT len = LENGTH_STRING(self);
+    char *s1 = self;
+    char *s2 = self + len;
+    OID gc_local;
+    while(s1 < s2) {
+      GC_LOOP;
+      EXPLODE_ADD(l, s1, 1)
+      s1++;
+      GC_UNLOOP;
+    }
+    if(l->length == 0)
+      EXPLODE_ADD(l, "", 0)
+    GC_UNBIND; return l;
+  }
   GC_RESERVE(1);
   list *l = list::empty(Kernel._string);
   CL_INT len = LENGTH_STRING(self);
@@ -9820,8 +10035,8 @@ CL_EXPORT list * explode_string(char *self,char *sep) {
   OID gc_local;
   while(s1 < s2)
    { GC_LOOP;     
-     while(s1 < s2 && memcmp(s1,sep,seplen)) s1++;
-     if(s1 >= s2) break;
+     while(s1 + seplen <= s2 && memcmp(s1,sep,seplen)) s1++;
+     if(s1 + seplen > s2) break;
      EXPLODE_ADD(l, mark, s1 - mark)
      s1 += seplen;
      mark = s1;
@@ -9951,19 +10166,18 @@ CL_EXPORT char *mime_encode_string(char *subject) {
 
     *pDest = '\0';
     char* res = copy_string1(output, (char*)pDest - output);
-    delete output;
+    delete [] output;
     return res;
 }
 
 CL_EXPORT char *mime_decode_string(char *in)
 {
-    CL_INT i = 0, length = LENGTH_STRING(in);
+    CL_INT i = 0, length = LENGTH_STRING(in), maxout = LENGTH_STRING(in);
     char token[3];
     char *out, *dest = 0;
 
     out = dest = new char[length+1];
     if(dest == 0) Cerror(61, _string_("mime_decode @ string"),0);
-    if(dest == 0) return 0;
     memset(out, 0, length+1);
     while (length > 0 || i != 0)
     {
@@ -10013,9 +10227,9 @@ CL_EXPORT char *mime_decode_string(char *in)
                  this bogus token happened to occur over a buffer
                  boundary, we can't do this, since we don't have
                  space for it.  Oh well.  Forget it.)  */
-                if (in > out) *out++ = token[0];
-                if (in > out) *out++ = token[1];
-                if (in > out) *out++ = token[2];
+                if (out < dest + maxout) *out++ = token[0];
+                if (out < dest + maxout) *out++ = token[1];
+                if (out < dest + maxout) *out++ = token[2];
                 continue;
             }
 
@@ -10034,17 +10248,17 @@ CL_EXPORT char *mime_decode_string(char *in)
                  this bogus token happened to occur over a buffer
                  boundary, we can't do this, since we don't have
                  space for it.  Oh well.  Forget it.) */
-                if (in > out) *out++ = token[0];
-                if (in > out) *out++ = token[1];
-                if (in > out) *out++ = token[2];
+                if (out < dest + maxout) *out++ = token[0];
+                if (out < dest + maxout) *out++ = token[1];
+                if (out < dest + maxout) *out++ = token[2];
                 continue;
             }
 
-            *out++ = (char) c;
+            if (out < dest + maxout) *out++ = (char) c;
         }
         else
         {
-            *out++ = token [0];
+            if (out < dest + maxout) *out++ = token [0];
 
             token[0] = token[1];
             token[1] = token[2];
@@ -10057,7 +10271,7 @@ CL_EXPORT char *mime_decode_string(char *in)
         if (*bob == '_')    *bob = ' ';
     
     char* res = copy_string1(dest, out - dest + i);
-    delete dest;
+    delete [] dest;
     return res;
 }
 
@@ -10125,25 +10339,21 @@ CL_EXPORT char* unescape_string(char* src) {
         if(*src == 'x' || *src == 'X') {
           src++;
           if(*src == 0) unescapeEOS(anch);
-          CL_INT c;
-#ifdef __LP64__
-          if(sscanf(src,"%lx;",&c) != 1) unescapeNUM(anch);
-#else
-          if(sscanf(src,"%x;",&c) != 1) unescapeNUM(anch);
-#endif
-          while(*src != ';') src++;
-          src++;
-          *travel++ = char_I_integer(c)->ascii;  
+          char *end = strchr(src, ';');
+          if(end == NULL) unescapeNUM(anch);
+          char *stop = NULL;
+          long c = strtol(src, &stop, 16);
+          if(stop != end) unescapeNUM(anch);
+          src = end + 1;
+          *travel++ = char_I_integer((CL_INT)c)->ascii;
         } else {
-          CL_INT c;
-#ifdef __LP64__
-          if(sscanf(src,"%ld;",&c) != 1) unescapeNUM(anch);
-#else
-          if(sscanf(src,"%d;",&c) != 1) unescapeNUM(anch);
-#endif
-          while(*src != ';') src++;
-          src++;
-          *travel++ = char_I_integer(c)->ascii;
+          char *end = strchr(src, ';');
+          if(end == NULL) unescapeNUM(anch);
+          char *stop = NULL;
+          long c = strtol(src, &stop, 10);
+          if(stop != end) unescapeNUM(anch);
+          src = end + 1;
+          *travel++ = char_I_integer((CL_INT)c)->ascii;
         }
       }
       else if(strncmp(src,"lt;",3) == 0) {*travel++ = '<'; src += 3;}
@@ -10303,32 +10513,30 @@ void decodeblock( unsigned char in[4], unsigned char out[3] )
 }
 
 CL_EXPORT void decode64_port(PortObject *infile, PortObject *outfile) {
-    unsigned char in[4], out[3], v;
+    unsigned char in[4], out[3], c, v;
     CL_INT i, len;
-  CL_INT eof = 0;
+    CL_INT eof = 0, padded = 0;
   
-    while( !eof ) {
-        for( len = 0, i = 0; i < 4 && !eof; i++ ) {
-            v = 0;
-            while( !eof && v == 0 ) {
-        eof = Core.read_port->fcall((CL_INT)infile, (CL_INT)&v, 1) == 0;
-                v = (unsigned char) ((v < 43 || v > 122) ? 0 : cd64[ v - 43 ]);
-                if( v ) {
-                    v = (unsigned char) ((v == '$') ? 0 : v - 61);
-                }
+    while( !eof && !padded ) {
+        for( len = 0; len < 4 && !eof && !padded; ) {
+            if(Core.read_port->fcall((CL_INT)infile, (CL_INT)&c, 1) == 0) {
+                eof = 1;
+                break;
             }
-            if(!eof) {
-                len++;
-        if( v ) {  
-                    in[ i ] = (unsigned char) (v - 1);
-                }
-      }
-      else in[i] = 0;
+            if(c == '=') {
+                padded = 1;
+                break;
+            }
+            if(c < 43 || c > 122) continue;
+            v = (unsigned char)cd64[c - 43];
+            if(v == '$' || v == 0) continue;
+            in[len++] = (unsigned char)(v - 61 - 1);
         }
-        if( len ) {
-            decodeblock( in, out );
-      Core.write_port->fcall((CL_INT)outfile, (CL_INT)out, len - 1);
-        }
+        if(len == 0) break;
+        for(i = len; i < 4; i++) in[i] = 0;
+        decodeblock(in, out);
+        if(len > 1)
+            Core.write_port->fcall((CL_INT)outfile, (CL_INT)out, len - 1);
     }
 }
 

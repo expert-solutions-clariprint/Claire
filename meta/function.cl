@@ -879,9 +879,7 @@ float!(self:string) : float
 
 
 claire/strffloat(f:string, d:float) : string ->
-	(externC("char buf[1024]"),
-	externC("sprintf(buf,f,d)"),
-	copy(externC("buf",string)))
+	externC("claire_strffloat(f,d)",string)
 
 //<sb> @doc @xl Miscellaneous
 // chroot(dirname) causes dirname to become the root directory, that

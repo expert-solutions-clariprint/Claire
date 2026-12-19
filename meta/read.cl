@@ -456,7 +456,7 @@ nexts!(r:meta_reader, e:keyword, n:integer) : any
 extended_comment?(r:meta_reader,s:string) : boolean
   -> (let n := get(s,']') in
         (if (s[1] = EOS | s[1] != '[' | n = 0) false // v0.01
-         else forall(i in (2 .. n) | s[n] != '[')))
+         else forall(i in (2 .. n) | s[i] != '[')))
 
 // produce the equivalent extended comment
 //

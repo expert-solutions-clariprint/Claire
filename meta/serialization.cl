@@ -53,11 +53,11 @@ claire/unserialize_context <: ephemeral_object(
 
 
 [private/puti(aint:integer,p:port) : void ->
-	externC("unsigned CL_INT self = (unsigned int)aint"),
-	externC("int v = 0; for(;v < sizeof(CL_INT);v++) {"),
-	externC("int offset = v << 3"),
-	externC("unsigned char c = (unsigned char)((self & (0xFF << offset)) >> offset)"),
-	externC("p->put((char)c);}")]
+	externC("CL_UNSIGNED cl_self = (CL_UNSIGNED)aint"),
+	externC("for(CL_INT cl_v = 0; cl_v < (CL_INT)sizeof(CL_INT); cl_v++) {"),
+	externC("CL_INT cl_offset = cl_v << 3"),
+	externC("unsigned char cl_c = (unsigned char)((cl_self >> cl_offset) & 0xFF)"),
+	externC("p->put((char)cl_c);}")]
 [private/putc(i:integer,p:port) : void -> externC("unsigned char c = i;p->put((char)c)")]
 
 
@@ -255,9 +255,7 @@ TEST_SET :: {table, restriction, collection, exception, symbol,
 [private/ibserialize(self:float, p:port, ctx:serialize_context) : void ->
 	//[5] ibserialize(~S) // self,
 	putc(9,p),
-	externC("static char buf[256]"),
-	externC("sprintf(buf,\"%.20f\",self)"), //<sb> fix precision pb: was %g
-	ibserialize@string(externC("buf", string), p, ctx)]
+	ibserialize@string(externC("claire_strffloat(\"%.17g\",self)", string), p, ctx)]
 			
 [private/ibserialize(self:any, p:port, ctx:serialize_context) : void ->
 	//[5] ibserialize@any(~S) // self,
@@ -308,9 +306,10 @@ private/TMP:port := port!()
 
 [private/bunint(p:port) : integer ->
 	let i := 0
-	in (externC("CL_INT v = 0; for(;v < sizeof(CL_INT);v++) {"),
-		externC("unsigned char c = p->get()"),
-		externC("i |= (CL_INT)((CL_INT)c << (v << 3));}"), i)]
+	in (externC("CL_UNSIGNED cl_u = 0; for(CL_INT cl_v = 0; cl_v < (CL_INT)sizeof(CL_INT); cl_v++) {"),
+		externC("unsigned char cl_c = p->get()"),
+		externC("cl_u |= ((CL_UNSIGNED)cl_c << (cl_v << 3));}"),
+		i := externC("cl_u", integer), i)]
 
 [private/bunid(p:port, ctx:unserialize_context) : integer ->
 	let oid := (let x := ibunserialize(p,ctx)
@@ -343,8 +342,10 @@ private/TMP:port := port!()
 	let tmp := TMP,
 		len:integer := (let x := ibunserialize(p,ctx)
 						in (if not(x % integer) error("bunstring expected an integer instead of ~S", x),
-							x))
-	in (mClaire/set_length(tmp,0),
+							x as integer))
+	in (if (len < 0 | len > 67108864)
+			error("bunstring invalid length ~A", len),
+		mClaire/set_length(tmp,0),
 		externC("while(len--) {"),
 		if eof?(p) error("bunstring encountered premature eof"),
 		externC("char c = p->get(); tmp->put(c);}"),
@@ -516,8 +517,10 @@ private/TMP:port := port!()
 	    sz := ibunserialize(p,ctx)
 	in (//[5] bunblob ~S // sz,
 		if not(sz % integer) error("~S is not a blob size, integer expected!", sz),
+		if ((sz as integer) < 0 | (sz as integer) > 67108864)
+			error("bunblob invalid size ~A", sz),
 		let b := blob!()
-		in (freadwrite(p, b, sz),
+		in (freadwrite(p, b, sz as integer),
 		    ctx.unserialized[oid] := b,
 		    b))]
 
@@ -526,8 +529,10 @@ private/TMP:port := port!()
 	    sz := ibunserialize(p,ctx)
 	in (//[5] bunclob ~S // sz,
 		if not(sz % integer) error("~S is not a blob size, integer expected!", sz),
+		if ((sz as integer) < 0 | (sz as integer) > 67108864)
+			error("bunclob invalid size ~A", sz),
 		let b := clob!()
-		in (freadwrite(p, b, sz),
+		in (freadwrite(p, b, sz as integer),
 		    ctx.unserialized[oid] := b,
 		    b))]
 
