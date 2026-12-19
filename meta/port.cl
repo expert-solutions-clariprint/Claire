@@ -1819,6 +1819,10 @@ connect(addr:string, p:integer) : integer ->
 			Cerrorno(74,_string_(\"connect @ string\"),0);
 		if (unix_domain) {
 			#ifndef CLPC
+			if(strlen(addr) >= sizeof(unAddr.sun_path)) {
+				::close(sock);
+				Cerrorno(74,_string_(\"connect @ string\"),0);
+			}
 			strcpy(unAddr.sun_path, addr);
 			#endif
 		} else if((addr[0] >= '0' && addr[0] <= '9') || *addr == 0) {
@@ -1933,6 +1937,10 @@ server!(addr:string, p:integer, qlen:integer) : listener ->
 		#endif
 		if (unix_domain) {
 			#ifndef CLPC
+			if(strlen(addr) >= sizeof(unAddr.sun_path)) {
+				::close(sock);
+				Cerrorno(74,_string_(\"server! @ string\"),0);
+			}
 			strcpy(unAddr.sun_path, addr);
 			#endif
 		} else if(strlen(addr)==0) inAddr.sin_addr.s_addr = htonl(INADDR_ANY);
@@ -2029,7 +2037,10 @@ claire/linger(self:socket) : void ->
 				tv.tv_usec = 0;
 				FD_ZERO(&fdset);
 				FD_SET(self->fd, &fdset);
-				if(select(self->fd+1, &fdset, NULL, NULL, &tv) > 0) {
+				int sr;
+				do { sr = select(self->fd+1, &fdset, NULL, NULL, &tv); }
+				while(sr < 0 && errno == EINTR);
+				if(sr > 0) {
 					char dummy[4096];
 					if (recv(self->fd,dummy,4096,0) <= 0)
 						break;

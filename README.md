@@ -138,6 +138,28 @@ If you’re looking for “batteries included” reusable libraries (DB, XML, HT
 
 ---
 
+## Security / dangerous APIs
+
+XL Claire is a language runtime and compiler: code and serialized streams are
+trusted inputs by default. In particular:
+
+- `shell`, `popen`, `bqexpand`, `system` and command-line option handling invoke
+  the system shell; never pass untrusted strings without quoting/validation.
+- `externC(...)` embeds raw C++ code in compiled modules.
+- `unserialize` can instantiate objects and update global variables. It refuses
+  system classes/globals but must still only be used with trusted streams.
+- `kill!` frees a Claire object immediately; using it on reachable objects is
+  undefined and can corrupt the heap.
+- `char*` / `port` low-level APIs and `externC` callbacks expose raw pointers;
+  keep lengths/bounds checked on the call site.
+- `-options`, `-x`, `-f` and module loading execute code from the referenced
+  files with the permissions of the Claire process.
+
+For exposed services, validate inputs and prefer process isolation or a
+restricted wrapper around user-provided Claire code.
+
+---
+
 ## License
 
 Apache-2.0. See `LICENSE`.

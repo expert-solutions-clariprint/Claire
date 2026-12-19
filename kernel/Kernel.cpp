@@ -4303,11 +4303,12 @@ char *ClaireEnvironment::bufferCopy()
 void ClaireEnvironment::pushInteger(CL_INT n) {
   char sprintfbuf[32];
 #ifdef __LP64__
-  sprintf(sprintfbuf, "%ld", n);
+  CL_INT len = snprintf(sprintfbuf, sizeof(sprintfbuf), "%ld", n);
 #else
-  sprintf(sprintfbuf, "%d", n);
+  CL_INT len = snprintf(sprintfbuf, sizeof(sprintfbuf), "%d", n);
 #endif
-  CL_INT len = strlen(sprintfbuf);
+  if(len < 0) len = 0;
+  if(len > (CL_INT)sizeof(sprintfbuf) - 1) len = sizeof(sprintfbuf) - 1;
   
   pushAttempt(len);
     memcpy(buffer + bLength, sprintfbuf, len + 1); //<sb> including trailing \0
@@ -5156,9 +5157,9 @@ CL_EXPORT char* cerror_integer(CL_INT errnum)
     return (char*)oem; }
 #endif
 #ifdef __LP64__
-  sprintf(msg,"unknown error (%ld)", errnum);
+  snprintf(msg,sizeof(msg),"unknown error (%ld)", errnum);
 #else
-  sprintf(msg,"unknown error (%d)", errnum);
+  snprintf(msg,sizeof(msg),"unknown error (%d)", errnum);
 #endif
   return msg;
 }
@@ -7216,15 +7217,15 @@ CL_EXPORT void color(CL_INT c, CL_INT bold) {
     if(c != current_color) {
       current_color = c;
 #ifdef __LP64__
-      n = sprintf(buf,"\033[%ldm", c);
+      n = snprintf(buf,sizeof(buf),"\033[%ldm", c);
 #else
-      n = sprintf(buf,"\033[%dm", c);
+      n = snprintf(buf,sizeof(buf),"\033[%dm", c);
 #endif
       mytput(buf,n);
     }
     if(bold) {
       current_bold = bold;
-      n = sprintf(buf,"\033[1m");
+      n = snprintf(buf,sizeof(buf),"\033[1m");
       mytput(buf,n);
     }
     #else
@@ -8237,10 +8238,14 @@ CL_EXPORT void sleep_integer(CL_INT ms) {
 #ifdef CLPC
   Sleep(ms);
 #else
+  if(ms <= 0) return;
   timeval tv;
+  int rc;
+  do {
     tv.tv_sec = ms / 1000;
     tv.tv_usec = 1000 * (ms % 1000);
-    select(1, NULL, NULL, NULL, &tv);
+    rc = select(1, NULL, NULL, NULL, &tv);
+  } while(rc == -1 && errno == EINTR);
 #endif
 }
 
@@ -8350,11 +8355,14 @@ time_t my_timegm(struct tm *tm) {
   tzset();
   ret = mktime(tm);
   if (tz) {
-    char tmp[1024];
-    tmp[0] = 0;
-    strcat(tmp,"TZ=");
-    strcat(tmp,tz);
-    setenv_string(tmp);
+    size_t tzlen = strlen(tz);
+    char *tmp = (char*)malloc(tzlen + 4);
+    if(tmp != NULL) {
+      memcpy(tmp, "TZ=", 3);
+      memcpy(tmp + 3, tz, tzlen + 1);
+      setenv_string(tmp);
+      free(tmp);
+    }
   }
   tzset();
   return ret;
@@ -8822,25 +8830,16 @@ CL_EXPORT char* uid_void() {
   static double T0 = 0.0;
   if (T0 == 0.0) T0 = now_void();
   T0 += 1.0;
-  char tmp[30];
-  char *tmp2;
+  char tmp[64];
   char UID[30] = "";
-  tmp2 = (char*)tmp;
-  sprintf(tmp, "%08.0f", T0);
-  while(strlen(tmp2) > 8) tmp2++;
-  strcat(UID,tmp2);
-  tmp2 = (char*)tmp;
-  sprintf(tmp, "%08.0f", now_void());
-  while(strlen(tmp2) > 8) tmp2++;
-  strcat(UID,tmp2);
-  tmp2 = (char*)tmp;
-  sprintf(tmp, "%05.0f", (double)getpid_void());
-  while(strlen(tmp2) > 5) tmp2++;
-  strcat(UID,tmp2);
-  tmp2 = (char*)tmp;
-  sprintf(tmp, "%05.0f", (double)rand());
-  while(strlen(tmp2) > 5) tmp2++;
-  strcat(UID,tmp2);
+  snprintf(tmp, sizeof(tmp), "%08.0f", T0);
+  strncat(UID, tmp + (strlen(tmp) > 8 ? strlen(tmp) - 8 : 0), sizeof(UID) - strlen(UID) - 1);
+  snprintf(tmp, sizeof(tmp), "%08.0f", now_void());
+  strncat(UID, tmp + (strlen(tmp) > 8 ? strlen(tmp) - 8 : 0), sizeof(UID) - strlen(UID) - 1);
+  snprintf(tmp, sizeof(tmp), "%05.0f", (double)getpid_void());
+  strncat(UID, tmp + (strlen(tmp) > 5 ? strlen(tmp) - 5 : 0), sizeof(UID) - strlen(UID) - 1);
+  snprintf(tmp, sizeof(tmp), "%05.0f", (double)rand());
+  strncat(UID, tmp + (strlen(tmp) > 5 ? strlen(tmp) - 5 : 0), sizeof(UID) - strlen(UID) - 1);
   return copy_string(UID);
 }
 
@@ -9069,8 +9068,10 @@ CL_EXPORT ClaireBoolean *isdir_ask_string(char *self) {
   CL_INT isdir = 0; 
 #ifdef CLPC
   char buf[MAX_PATH];
-  strcpy(buf, self);
   CL_INT len = length_string(self);
+  if (len > MAX_PATH - 1) len = MAX_PATH - 1;
+  memcpy(buf, self, len);
+  buf[len] = '\0';
   CL_INT minlen = 0;
   if (len >= 3 && self[1] == ':') minlen = 3;
   while (len > minlen && (buf[len-1] == '/' || buf[len-1] == '\\')) len--;

@@ -225,7 +225,7 @@ void CELPort::readline(char* prompt /* = 0 */) {
 			char* tmp = pwd_void1();
 			char* z = tmp + strlen(tmp);
 			while(z > tmp && *z != '/' && *z != '\\') z--;
-			sprintf(shprompt, "[%s]> ", (strlen(z) > 1 ? z + 1 : tmp));
+			snprintf(shprompt, sizeof(shprompt), "[%s]> ", (strlen(z) > 1 ? z + 1 : tmp));
 			while (avoid_signal_handling == 0 && n_pending_signal > 0)
 				kernel_pop_signal();
 			GC_BIND;
