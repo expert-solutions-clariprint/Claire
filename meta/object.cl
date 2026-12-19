@@ -309,7 +309,7 @@ self_print(self:table) : void ->
 			let first? := true,
 				g := self.mClaire/graph
 			in for x in (1 .. length(g))
-				(if ((x + 2) mod 2 = 1 & known?(g[x]))
+				(if ((x + 2) mod 2 = 1 & x < length(g) & known?(g[x]))
 					(if first? first? := false else princ(","),
 						printf("~S => ~S", g[x], g[x + 1]))))
 

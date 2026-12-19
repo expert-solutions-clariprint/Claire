@@ -402,47 +402,61 @@ parents(self:list) : list
 // changed ib v0.02 to accomodate F2C mode
 [generate_file(self:string,f2:string) : void
  -> let p1 := fopen_source(self),
- 		f := Core/get_location(p1)[1],
- 		b := reader.Reader/toplevel,
-        p0 := reader.Reader/fromp
+        f := Core/get_location(p1)[1],
+        b := reader.Reader/toplevel,
+        p0 := reader.Reader/fromp,
+        oldout := OPT.outfile,
+        olddebug := Optimize/*debug_local_file*
         in
-       (//[2] ++++ Generate the file ~A [v3.~A - safety:~A] // f, compiler.version, compiler.safety,
-       if not(compiler.class2file?)                 // v0.02
-           OPT.outfile := fopen(f2 /+ PRODUCER.extension, "a"),
-        reader.Reader/toplevel := false,
-        compiler.loading? := true,
-        reader.Reader/nb_line := 1,
-        reader.external := self,
-        reader.Reader/fromp := p1,                     //<yc> ensures automatic fclose !
+       (try
+          (//[2] ++++ Generate the file ~A [v3.~A - safety:~A] // f, compiler.version, compiler.safety,
+           if not(compiler.class2file?)                 // v0.02
+               OPT.outfile := fopen(f2 /+ PRODUCER.extension, "a"),
+           reader.Reader/toplevel := false,
+           compiler.loading? := true,
+           reader.Reader/nb_line := 1,
+           reader.external := self,
+           reader.Reader/fromp := p1,                     //<yc> ensures automatic fclose !
+           if not(compiler.class2file?)
+            (start_file(self,module!()),
+             if Language/DEBUG? //<sb> add the path of the source in debug
+               let p := use_as_output(OPT.outfile)
+               in (Optimize/*debug_local_file* := realpath(f),
+                   use_as_output(p))),
+           let %instruction := Reader/readblock(p1) in
+             //while not(%instruction = Reader/eof)
+             while not(%instruction = EOF)    //<FXJ+NM> was: Reader/eof
+               (if (system.verbose > 5)
+                  printf("[~A] ~S (~S%)\n", reader.Reader/nb_line, owner(%instruction),
+                          OPT.need_modules),
+                if (%instruction % string & not(compiler.class2file?))
+                 (if (compiler.Optimize/naming < 2)
+                   let pp := use_as_output(OPT.outfile) in
+                    (printf("\n//~A", %instruction),
+                     use_as_output(pp)))
+                else OPT.instructions :add c_code(%instruction, void),
+                %instruction := Reader/readblock(p1)),
+           putc("\n"[1], OPT.outfile))
+        catch any
+          (if not(compiler.class2file?)
+             (try fclose(OPT.outfile) catch any none,
+              OPT.outfile := oldout),
+           fclose(p1),
+           compiler.loading? := false,
+           reader.Reader/toplevel := b,
+           reader.external := "toplevel",
+           reader.Reader/fromp := p0,
+           Optimize/*debug_local_file* := olddebug,
+           close(exception!())),
+        fclose(p1),
+        compiler.loading? := false,
+        reader.Reader/toplevel := b,
+        reader.external := "toplevel",
+        reader.Reader/fromp := p0,
+        Optimize/*debug_local_file* := "",
         if not(compiler.class2file?)
-        	(start_file(self,module!()),		
-        	if Language/DEBUG? //<sb> add the path of the source in debug
-	          let p := use_as_output(OPT.outfile)
-	          in (Optimize/*debug_local_file* := realpath(f),
-                use_as_output(p))),
-        let %instruction := Reader/readblock(p1) in
-          //while not(%instruction = Reader/eof)
-          while not(%instruction = EOF)    //<FXJ+NM> was: Reader/eof
-            (if (system.verbose > 5)
-               printf("[~A] ~S (~S%)\n", reader.Reader/nb_line, owner(%instruction),
-                       OPT.need_modules),
-             if (%instruction % string & not(compiler.class2file?))
-              (if (compiler.Optimize/naming < 2)
-                let pp := use_as_output(OPT.outfile) in
-                 (printf("\n//~A", %instruction),
-                  use_as_output(pp)))
-             else OPT.instructions :add c_code(%instruction, void),
-             %instruction := Reader/readblock(p1)),
-       putc("\n"[1], OPT.outfile), //<sb> fix warning on some C++ compiler
-       fclose(p1),
-       compiler.loading? := false,
-       reader.Reader/toplevel := b,
-       reader.external := "toplevel",
-       reader.Reader/fromp := p0,
-	   Optimize/*debug_local_file* := "",
-       if not(compiler.class2file?)
-       		(putc("\n"[1],OPT.outfile), //<sb> ensure new line at end of file - prevent C++ compiler warning
-       		fclose(OPT.outfile)))]
+          (putc("\n"[1],OPT.outfile), //<sb> ensure new line at end of file - prevent C++ compiler warning
+           fclose(OPT.outfile)))]
 
 //<sb> special generate tool for WCL code
 [generate_wcl_file(self:string, mof:string, f2:string) : void ->

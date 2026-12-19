@@ -159,54 +159,61 @@ unbind!(self:meta_reader,%first:list) : any
 // sload is the interactive version.
 //
 load_file(self:string,b:boolean) : any
- -> (reader_push(),
- 	 write(index, reader, 0),
+ -> let f := fopen_source(self),
+        start := mClaire/base!(),
+        top := mClaire/index!(),
+        *item* := unknown in
+    (reader_push(),
+     write(index, reader, 0),
      write(maxstack, reader, 0),
      reader.external := self,
      trace(3, "---- [load CLAIRE file: ~A]\n", self),
-     let f := fopen_source(self),
-		 start := mClaire/base!(),
-         top := mClaire/index!(),
-		 *item* := unknown in
+     try
        (mClaire/set_base(top),
-       	reader.fromp := f,
+        reader.fromp := f,
         reader.toplevel := false,
-		if not(PROCESS_EVAL_INSTRUCTIONS?)
-        	try *item* := readblock(f)
-			catch any *item* := unknown
-		else *item* := readblock(f),
+        if not(PROCESS_EVAL_INSTRUCTIONS?)
+          try *item* := readblock(f)
+          catch any *item* := unknown
+        else *item* := readblock(f),
         while not(*item* = EOF)     //<FXJ+NM>  was: eof
           (if b printf("~A:~S\n",reader.Reader/nb_line,*item*),
-		  mClaire/index_jump(top + (reader.maxstack + 1)),
-          //[4] load_file -> ~S // *item*,
-		  case *item* 
+           mClaire/index_jump(top + (reader.maxstack + 1)),
+           //[4] load_file -> ~S // *item*,
+           case *item*
              (string (if NeedComment      // v3.1.16 -> improve comment //<sb> put comment/module/file:line in DOC_INDEX table
                        (if known?(Language/LastComment)
-                           Language/LastComment :/+ ("\n" /+ *item*)  
+                           Language/LastComment :/+ ("\n" /+ *item*)
                         else if (length(*item*) > 0)
-							Language/LastComment := *item*)),
+                            Language/LastComment := *item*)),
               any (Language/LastComment := unknown,
-					if (PROCESS_EVAL_INSTRUCTIONS? |
-						(case *item*
-								(Defobj unknown?(get(*item*.iClaire/ident)),
-								Call *item*.selector % {use_module,load},
-								Defclass unknown?(get(*item*.iClaire/ident)),
-								any (f.Core/firstc := integer!(' '), false))))
-					(if not(PROCESS_EVAL_INSTRUCTIONS?)
-        				try *item* := eval(*item*)
-						catch any *item* := unknown
-					else *item* := eval(*item*)),
-				 Language/LastComment := unknown)),
+                   if (PROCESS_EVAL_INSTRUCTIONS? |
+                       (case *item*
+                          (Defobj unknown?(get(*item*.iClaire/ident)),
+                           Call *item*.selector % {use_module,load},
+                           Defclass unknown?(get(*item*.iClaire/ident)),
+                           any (f.Core/firstc := integer!(' '), false))))
+                     (if not(PROCESS_EVAL_INSTRUCTIONS?)
+                        try *item* := eval(*item*)
+                        catch any *item* := unknown
+                      else *item* := eval(*item*)),
+                     Language/LastComment := unknown)),
            if b printf("=> ~S \n\n", *item*),
            if not(PROCESS_EVAL_INSTRUCTIONS?)
-				try *item* := readblock(f)
-				catch any (f.Core/firstc := integer!(' '),
-							*item* := unknown)
-			else *item* := readblock(f)),
-        reader_pop(),
+             try *item* := readblock(f)
+             catch any (f.Core/firstc := integer!(' '),
+                        *item* := unknown)
+           else *item* := readblock(f)))
+     catch any
+       (reader_pop(),
         mClaire/set_base(start),
         mClaire/set_index(top),
-        fclose(f)),
+        fclose(f),
+        close(exception!())),
+     reader_pop(),
+     mClaire/set_base(start),
+     mClaire/set_index(top),
+     fclose(f),
      true)
 
 
@@ -318,31 +325,38 @@ add_modules(self:list) : list
 
 // load a file of expressions (quite useful)
 eload(self:string) : any
- -> (reader_push(),
- 	 reader.index := 0,
+ -> let p1:port := fopen_source(self),
+        start := mClaire/base!(),
+        top := mClaire/index!(),
+        *item* := unknown in
+    (reader_push(),
+     reader.index := 0,
      reader.maxstack := 0,
      reader.nb_line := 1,
      reader.external := self,
      trace(3, "---- [eload CLAIRE file: ~A]\n", self),
-     let p1:port := fopen_source(self),
-         start := mClaire/base!(),
-         top := mClaire/index!(),
-         *item* := unknown in
+     try
        (mClaire/set_base(top),
         reader.toplevel := false,
         reader.fromp := p1,
         *item* := read(p1),
-       // while not(*item* = eof)
+        // while not(*item* = eof)
         while not(*item* = EOF)   //<FXJ+NM>  was: eof
           (mClaire/index_jump(top + (reader.maxstack + 1)),
            if PROCESS_EVAL_INSTRUCTIONS?
-				*item* := eval(*item*),
-           *item* := read(p1)),
-		reader_pop(),
+             *item* := eval(*item*),
+           *item* := read(p1)))
+     catch any
+       (reader_pop(),
         mClaire/set_base(start),
         mClaire/set_index(top),
-        fclose(p1)),
-   true)
+        fclose(p1),
+        close(exception!())),
+     reader_pop(),
+     mClaire/set_base(start),
+     mClaire/set_index(top),
+     fclose(p1),
+     true)
 
 
 // *********************************************************************

@@ -798,8 +798,12 @@ claire/option_start_loop :: property(open = 3)
 	              eval_options(x)),
 	        OPTION_LINE := oldl,
 	        OPTION_PATH := oldp)
-  	  catch any
-  	    error("Error handling option file ~A:~S\n~S\n", path, OPTION_LINE, exception!()))]
+        catch any
+          (let line := OPTION_LINE, e := exception!() in
+             (fclose(f),
+              OPTION_LINE := oldl,
+              OPTION_PATH := oldp,
+              error("Error handling option file ~A:~S\n~S\n", path, line, e))))]
 
 /*
 [option_respond(opt:{"-options"}, l:list) : void ->
