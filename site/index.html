@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CLAIRE / XL Claire — a problem-solving language for rules, constraints, symbolic models and search. Compiled to C++, built for domain engines.">
+  <meta name="theme-color" content="#06080d">
+  <title>CLAIRE — The problem-solving language</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2306080d'/%3E%3Cpath d='M43 19a18 18 0 1 0 0 26' fill='none' stroke='%2357e6ff' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="CLAIRE home">
+      <span class="brand-mark">C</span>
+      <span class="brand-text">CLAIRE<span class="brand-sub">/ XL</span></span>
+    </a>
+    <nav class="nav" aria-label="Main navigation">
+      <a href="#language">Language</a>
+      <a href="#features">Features</a>
+      <a href="#code">Code</a>
+      <a href="#ecosystem">Ecosystem</a>
+      <a href="#docs">Docs</a>
+      <a class="nav-github" href="https://github.com/expert-solutions-clariprint/Claire" target="_blank" rel="noreferrer">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot"></span> XL Claire 3.8.0 · C++ runtime · Linux &amp; macOS</p>
+        <h1>The <span class="grad">problem-solving</span><br>language.</h1>
+        <p class="lead">
+          CLAIRE is a high-level functional, object-oriented and rule-based language.
+          Model your domain with classes, relations and rich types, propagate constraints,
+          explore alternatives with worlds and backtracking — then compile to native C++.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#docs">Read the manual</a>
+          <a class="btn btn-ghost" href="https://github.com/expert-solutions-clariprint/Claire/releases/tag/v3.8.0" target="_blank" rel="noreferrer">Download 3.8.0 ↓</a>
+        </div>
+        <ul class="hero-points">
+          <li>Rules &amp; propagation</li>
+          <li>Hypothetical worlds</li>
+          <li>Compile to C++</li>
+          <li>XL runtime extensions</li>
+        </ul>
+      </div>
+
+      <div class="terminal" aria-label="Claire code example">
+        <div class="terminal-bar">
+          <span class="term-dot red"></span>
+          <span class="term-dot yellow"></span>
+          <span class="term-dot green"></span>
+          <span class="terminal-title">claire — domain.cl</span>
+        </div>
+        <pre><code><span class="c-com">// A small domain model</span>
+<span class="c-kw">person</span> &lt;: <span class="c-ty">thing</span>(<span class="c-fld">name</span>:<span class="c-ty">string</span>, <span class="c-fld">age</span>:<span class="c-ty">integer</span> = <span class="c-num">0</span>)
+
+[<span class="c-fn">adult?</span>(p:<span class="c-ty">person</span>) : <span class="c-ty">boolean</span> -&gt;
+  p.age &gt;= <span class="c-num">18</span>]
+
+<span class="c-var">ada</span> :: <span class="c-fn">person</span>(name = <span class="c-str">"Ada"</span>, age = <span class="c-num">36</span>)
+
+<span class="c-kw">let</span> adults := <span class="c-fn">list</span>{p <span class="c-kw">in</span> person.instances | <span class="c-fn">adult?</span>(p)}
+<span class="c-kw">in</span> <span class="c-fn">printf</span>(<span class="c-str">"~A adult(s)\n"</span>, <span class="c-fn">length</span>(adults))</code></pre>
+        <div class="terminal-foot">
+          <span class="prompt">$</span> claire -f domain.cl
+          <span class="term-ok">→ 1 adult(s)</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="metrics" aria-label="At a glance">
+      <div class="metric">
+        <span class="metric-value">C++</span>
+        <span class="metric-label">native compilation</span>
+      </div>
+      <div class="metric">
+        <span class="metric-value">3.8.0</span>
+        <span class="metric-label">XL Claire release</span>
+      </div>
+      <div class="metric">
+        <span class="metric-value">rules</span>
+        <span class="metric-label">first-class propagation</span>
+      </div>
+      <div class="metric">
+        <span class="metric-value">worlds</span>
+        <span class="metric-label">backtracking built in</span>
+      </div>
+    </section>
+
+    <section id="language" class="section">
+      <div class="section-head">
+        <p class="section-kicker">01 — The language</p>
+        <h2>Built for models that think.</h2>
+        <p class="section-lead">
+          CLAIRE was designed for symbolic AI, knowledge representation and combinatorial
+          problem solving. XL Claire extends it with a modern systems runtime and a practical
+          module ecosystem for production services.
+        </p>
+      </div>
+      <div class="feature-grid" id="features">
+        <article class="card">
+          <div class="card-icon">λ</div>
+          <h3>Rules &amp; propagation</h3>
+          <p>Attach logic to events and let it propagate. Keep business rules declarative instead of scattering update code across the codebase.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">↺</div>
+          <h3>Worlds &amp; backtracking</h3>
+          <p>Try changes, roll back, commit. Hypothetical reasoning is part of the language — ideal for planning, configuration and search.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">T</div>
+          <h3>Rich type system</h3>
+          <p>Classes, parametric types, intervals, unions, second-order types and set-oriented programming with concise syntax.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">⚡</div>
+          <h3>Interpret, then compile</h3>
+          <p>Iterate quickly with the interpreter, then compile the same sources to C++ for CPU-bound solvers and pricing engines.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">XL</div>
+          <h3>XL runtime extensions</h3>
+          <p>Extensible I/O filters, long strings, WCL syntax, command-line options, serialization, built-in debugger and parametric regex.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">⇄</div>
+          <h3>Domain engine ready</h3>
+          <p>Run Claire as a focused compute service behind HTTP/JSON, with databases, cache, PDF, crypto and messaging through ClaireToolKit.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="code" class="section section-split">
+      <div class="section-head">
+        <p class="section-kicker">02 — The model</p>
+        <h2>Compact code. Explicit semantics.</h2>
+        <p class="section-lead">
+          CLAIRE keeps the gap between the business model and the running program small:
+          objects, relations, rules, sets and search are all first-class citizens.
+        </p>
+      </div>
+      <div class="code-grid">
+        <div class="code-card">
+          <div class="code-card-head"><span>claire</span><span class="tag">source</span></div>
+          <pre><code><span class="c-com">// Entities, relations and rules</span>
+<span class="c-kw">person</span> &lt;: <span class="c-ty">thing</span>(name:<span class="c-ty">string</span>, age:<span class="c-ty">integer</span> = <span class="c-num">0</span>)
+<span class="c-kw">employee</span> &lt;: <span class="c-ty">person</span>(company:<span class="c-ty">string</span>, salary:<span class="c-ty">integer</span>)
+
+[<span class="c-fn">bonus</span>(e:<span class="c-ty">employee</span>) : <span class="c-ty">integer</span> -&gt;
+  <span class="c-kw">if</span> e.salary &gt; <span class="c-num">50000</span> <span class="c-num">5000</span> <span class="c-kw">else</span> <span class="c-num">2000</span>]
+
+<span class="c-com">// Sets are part of the language</span>
+<span class="c-kw">let</span> high := {e <span class="c-kw">in</span> employee.instances | e.salary &gt; <span class="c-num">50000</span>}
+<span class="c-kw">in</span> <span class="c-fn">printf</span>(<span class="c-str">"~A high earners\n"</span>, <span class="c-fn">length</span>(high))</code></pre>
+        </div>
+        <div class="code-card">
+          <div class="code-card-head"><span>pipeline</span><span class="tag">interpreter · compiler</span></div>
+          <pre><code><span class="c-com">// The same source can be:</span>
+<span class="c-ok">01</span>  interpreted   <span class="c-com">→ fast feedback loop</span>
+<span class="c-ok">02</span>  compiled      <span class="c-com">→ C++ backend</span>
+<span class="c-ok">03</span>  linked        <span class="c-com">→ native binary / .so</span>
+<span class="c-ok">04</span>  exposed       <span class="c-com">→ HTTP / JSON / SOAP</span>
+
+<span class="c-com">// ClaireToolKit supplies the plumbing:</span>
+Http · Json · Wcl · Dbo · Mysql · Redis
+Openssl · Zlib · Pdf · Mail · Sax · Soap</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="ecosystem" class="section">
+      <div class="section-head">
+        <p class="section-kicker">03 — The ecosystem</p>
+        <h2>Core language + production plumbing.</h2>
+        <p class="section-lead">
+          XL Claire ships the runtime and compiler. <strong>ClaireToolKit</strong> adds reusable
+          modules so a domain engine can talk to the rest of your stack without leaving the language.
+        </p>
+      </div>
+      <div class="eco-grid">
+        <div class="eco-panel">
+          <h3>XL Claire</h3>
+          <ul class="check-list">
+            <li>Kernel, GC, allocator, strings, ports</li>
+            <li>Compiler to C++ with GC protection</li>
+            <li>Interpreter, debugger, documentation generator</li>
+            <li>Serialization, signals, processes, command line</li>
+          </ul>
+        </div>
+        <div class="eco-panel">
+          <h3>ClaireToolKit</h3>
+          <div class="chips">
+            <span>Http</span><span>Wcl</span><span>Json</span><span>Xmlo</span>
+            <span>Soap</span><span>Db</span><span>Dbo</span><span>Mysql</span>
+            <span>Postgresql</span><span>Redis</span><span>Openssl</span><span>Zlib</span>
+            <span>Pdf</span><span>Mail</span><span>Regex</span><span>Iconv</span>
+          </div>
+          <p class="eco-note">Thin adapters around proven libraries. Keep the domain logic in Claire; let the ecosystem handle transport and storage.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="docs" class="section">
+      <div class="section-head">
+        <p class="section-kicker">04 — Start here</p>
+        <h2>Download, build, explore.</h2>
+      </div>
+      <div class="start-grid">
+        <div class="start-card">
+          <h3>Release 3.8.0</h3>
+          <p>Reliability and hardening release: GC, memory safety, I/O, 64-bit serialization, compiler fixes and deterministic docs.</p>
+          <a class="link-arrow" href="https://github.com/expert-solutions-clariprint/Claire/releases/tag/v3.8.0" target="_blank" rel="noreferrer">Download xlclaire-v3.8.0.tgz →</a>
+        </div>
+        <div class="start-card">
+          <h3>Language manual</h3>
+          <p>The complete CLAIRE / XL Claire reference: types, classes, methods, rules, worlds, I/O, modules and system interface.</p>
+          <a class="link-arrow" href="https://expert-solutions-clariprint.github.io/Claire/" target="_blank" rel="noreferrer">Open the HTML manual →</a>
+        </div>
+        <div class="start-card">
+          <h3>Source &amp; modules</h3>
+          <p>Runtime and compiler on GitHub, plus the ClaireToolKit module collection and release notes.</p>
+          <a class="link-arrow" href="https://github.com/expert-solutions-clariprint/Claire" target="_blank" rel="noreferrer">Browse the repository →</a>
+        </div>
+      </div>
+      <div class="quickstart">
+        <div class="quickstart-head"><span>quick start</span><span class="tag">shell</span></div>
+        <pre><code><span class="c-prompt">$</span> curl -LO https://github.com/expert-solutions-clariprint/Claire/releases/download/v3.8.0/xlclaire-v3.8.0.tgz
+<span class="c-prompt">$</span> tar -xzf xlclaire-v3.8.0.tgz &amp;&amp; cd xlclaire-v3.8.0
+<span class="c-prompt">$</span> ./configure &amp;&amp; make
+<span class="c-prompt">$</span> ./Darwin-arm-g++21.0.0/cclaire   <span class="c-com"># or Linux-x86_64-g++*/cclaire</span></code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand">
+      <span class="brand-mark small">C</span>
+      <span>CLAIRE / XL Claire</span>
+    </div>
+    <p>Problem-solving language · rules · constraints · symbolic models · compiled to C++.</p>
+    <div class="footer-links">
+      <a href="https://github.com/expert-solutions-clariprint/Claire" target="_blank" rel="noreferrer">GitHub</a>
+      <a href="https://expert-solutions-clariprint.github.io/Claire/" target="_blank" rel="noreferrer">Manual</a>
+      <a href="https://github.com/expert-solutions-clariprint/Claire/releases" target="_blank" rel="noreferrer">Releases</a>
+      <span class="footer-domain">claire-language.com</span>
+    </div>
+  </footer>
+
+  <script src="assets/main.js" defer></script>
+</body>
+</html>
