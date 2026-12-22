@@ -2,11 +2,14 @@
 
 - **Date :** 2026-12-18
 - **Base auditée :** branche `master`, commit `86e2e2d` (merge PR #3, `configure.in` uniquement depuis `4b477e2`)
+- **Mise à jour post-remédiation :** 2026-12-22, branche `claire-3.8` (voir §10)
 - **Périmètre :** noyau C++ (`kernel/Kernel.cpp`, `include/*.h`), sources Claire du runtime et du compilateur (`meta/*.cl`, `compile/*.cl`), code généré (`csrc/`), build et hygiène du dépôt.
 - **Méthode :** revue statique + tests ciblés avec le binaire précompilé `./tmpclaire2` présent dans le dépôt.
 - **Limites :** pas de fuzzing exhaustif ni de campagne ASan/UBSan complète ; les modules applicatifs externes (WebClaire, DB, PDF, etc.) ne sont pas dans ce dépôt.
 
-> **Remarque préalable :** les fichiers `kernel/clAlloc.cpp`, `kernel/clEnv.cpp`, `kernel/clBag.cpp`, `kernel/clPort.cpp`, `kernel/clReflect.cpp`, `kernel/clString.cpp`, `kernel/clSystem.cpp` ne sont **pas** compilés par `tmpclaire.mk` (qui ne compile que `kernel/Kernel.o`). Ce sont des copies obsolètes et partiellement cassées syntaxiquement (ex. `(CL_INT*))` dans `kernel/clAlloc.cpp:723,870` et `kernel/clEnv.cpp:511`). La source réellement compilée est le monolithe `kernel/Kernel.cpp` (concaténation de ces fichiers).
+> **Mise à jour :** les findings P0/P1 sont traités et validés (macOS arm64 + Linux x86_64) ; les points P2 structurels sont traités ou explicitement assumés. Voir le suivi détaillé au §10.
+
+> **Remarque préalable (état historique au 2026-12-18) :** les fichiers `kernel/clAlloc.cpp`, `kernel/clEnv.cpp`, `kernel/clBag.cpp`, `kernel/clPort.cpp`, `kernel/clReflect.cpp`, `kernel/clString.cpp`, `kernel/clSystem.cpp` n'étaient **pas** compilés par `tmpclaire.mk` (qui ne compile que `kernel/Kernel.o`). Ces copies obsolètes, ainsi que leurs équivalents dans `stable2/csrc/`, ont depuis été supprimées (commit `19a58bb`). La source réellement compilée reste le monolithe `kernel/Kernel.cpp`.
 
 ---
 
@@ -321,4 +324,62 @@ g++ -Iinclude -Wno-write-strings -fsyntax-only kernel/clEnv.cpp 2>&1 | grep erro
 
 # Reproduction kill! tableau
 ./tmpclaire2 -eval '(let a := make_array(10, integer, 0) in (kill!(a), printf("ok\n")))' -q
+```
+
+---
+
+## 10. Suivi de remédiation (2026-12-22)
+
+**Branche :** `claire-3.8` (dernier commit de la vague : `bf0ab61`).
+
+### 10.1 État des findings P0 / P1 / P2
+
+| Domaine | Findings de l'audit | Statut | Commits principaux |
+|---|---|---|---|
+| GC / `gcStack` / `ERROR_FREE` | §3.1, §4.4 | Corrigé | `66d5173`, `043a32c` |
+| Freeables (double marquage, callbacks hors sweep) | §3.4 | Corrigé | `043a32c` |
+| `kill!` / `kill()` / table des symboles | §3.2, §3.3 | Corrigé | `d87c2ad` |
+| E/S `EINTR` descriptors / sockets / `select` / `sleep` | §3.5, §4.3 | Corrigé | `e8d4e6f`, `accdf4c` |
+| Sérialisation 64 bits et bornage | §3.6 | Corrigé | `e42a3d8`, `0f03d3c` |
+| Compilateur : `stat_construct`, shadowing, littéraux, `bad_names`, `gcsafe?`, `restriction!`, `Printf` | §3.7, §3.8, §4.4 | Corrigé | `5a18846`, `0f03d3c` |
+| Buffers / chaînes / IO / lecteur / allocateur | §4.1, §4.2 | Corrigé | `e42a3d8`, `accdf4c`, `bf0ab61` |
+| Chargement / compilation exception-safe, `-options` | §4.4 | Corrigé | `782f8ac`, `5a18846` |
+| Processus / signaux / `kill(0)` | §4.3 | Corrigé (revue signal restante documentée ci-dessous) | `0f03d3c`, `accdf4c` |
+| Nettoyage `kernel/cl*.cpp`, `stable2/csrc/cl*.cpp`, fichiers release obsolètes | §6 | Corrigé | `19a58bb` |
+| Dépendances Makefile `meta/*.cl`, en-têtes, docs déterministes | §6, P2 | Corrigé | `b8697a1` |
+| API dangereuses documentées (`shell`, `externC`, `unserialize`, `kill!`, `char*`) | P2 | Corrigé | `accdf4c` (README) |
+
+### 10.2 Points P2 assumés / non bloquants
+
+- **`kernel/Kernel.cpp` non découpé** : décision de maintenir le monolithe unique pour cette release.
+- **`longjmp` conservé** : remplacement complet par un mécanisme compatible RAII non réalisé dans cette vague.
+- **`stable2`** : reste la base bootstrap 3.5.0 ; non resynchronisée avec 3.8 (un `make commit_stable` produirait un gros diff généré).
+- **Tests / CI** : pas de base de tests dédiée ni de CI ajoutée (choix) ; la validation repose sur les commandes ciblées ci-dessous.
+- **Qualité générée** : warnings résiduels `self-comparison`, `comma`, `dangling else` dans certains fichiers `csrc/` générés ; `kernel_pop_signal` / compteurs de signaux non `volatile sig_atomic_t` et appels non async-signal-safe.
+
+### 10.3 Validation exécutée
+
+- **Bootstrap complet** : `stable2/claire → tmpclaire1 → tmpclaire2` (step1 + step2) OK.
+- **macOS arm64** :
+  - smoke tests `tmpclaire2` et paquet `xlclaire-v3.8.0` OK ;
+  - `-gcstress` sur boucles/allocations OK ;
+  - `kill(0)` refusé proprement ;
+  - sérialisation 64 bits aller-retour OK ;
+  - compilation shadowing (`let x := x + 1`) vérifiée dans le C++ généré ;
+  - génération `-apidoc` reproductible (deux passes identiques, liens valides) ;
+  - reconstruction et build du paquet `xlclaire-v3.8.0` + `xlclaire-v3.8.0.tgz` OK.
+- **Linux x86_64** : validation OK (retour utilisateur du 2026-12-22).
+
+### 10.4 Commandes de non-régression recommandées
+
+```bash
+make tmpclaire2
+./tmpclaire2 -gcstress -eval 'for i in (1 .. 2000) (let l := list(i, i + 1) in l[1])' -q
+./tmpclaire2 -s 0 0 -eval 'let r := 0 in (for i in (1 .. 20000) r := r + i, printf("~A\n", r))' -q
+./tmpclaire2 -eval '(let a := make_array(10, integer, 0) in (kill!(a), printf("ok\n")))' -q
+./tmpclaire2 -eval 'printf("~S\n", substring("hello", 4, 2))' -q
+./tmpclaire2 -eval 'printf("~S\n", explode("abc", ""))' -q
+./tmpclaire2 -eval 'try kill(0) catch any printf("kill0 caught\n")' -q
+./tmpclaire2 -eval 'let b := blob!() in (serialize(b, list(1,2,3)), set_index(b,0), printf("ser=~S\n", unserialize(b)))' -q
+make public/ccmain.cl
 ```
