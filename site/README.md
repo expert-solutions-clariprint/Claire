@@ -20,11 +20,16 @@ python3 -m http.server 8080
 
 ## Deploy
 
-### Option A — GitHub Pages (new `gh-pages` / `site` branch)
+### Option A — GitHub Pages via GitHub Actions (used by this repository)
 
-Publish the contents of `site/` at the root of a Pages branch (or use a Pages
-workflow with `path: site`). The `CNAME` file already points to
-`claire-language.com`.
+The workflow `.github/workflows/pages.yml` builds a Pages artifact containing:
+
+- `/` — this landing page (`site/`)
+- `/manual/` — the generated HTML manual (`docs/`)
+
+Enable Pages with **Settings → Pages → Build and deployment → GitHub Actions**
+(or `gh api -X PUT repos/<owner>/<repo>/pages -f build_type=workflow`). The
+`CNAME` file already points to `claire-language.com`.
 
 DNS at the registrar / provider:
 
