@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#06080d"/>
+      <stop offset="0.55" stop-color="#0a1019"/>
+      <stop offset="1" stop-color="#0d1622"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#57e6ff"/>
+      <stop offset="0.55" stop-color="#7cffb2"/>
+      <stop offset="1" stop-color="#ffcc66"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.12" r="0.75">
+      <stop offset="0" stop-color="#57e6ff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#57e6ff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M 44 0 L 0 0 0 44" fill="none" stroke="#78aac8" stroke-opacity="0.10" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+
+  <rect x="64" y="64" width="44" height="44" rx="10" fill="#57e6ff" fill-opacity="0.10" stroke="#57e6ff" stroke-opacity="0.55"/>
+  <text x="86" y="95" text-anchor="middle" font-family="Menlo, DejaVu Sans Mono, monospace" font-size="24" font-weight="700" fill="#57e6ff">C</text>
+  <text x="126" y="95" font-family="Menlo, DejaVu Sans Mono, monospace" font-size="20" font-weight="700" letter-spacing="3" fill="#d7e2ee">CLAIRE <tspan fill="#5f7188">/ XL</tspan></text>
+
+  <text x="64" y="238" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="92" font-weight="800" letter-spacing="-3" fill="#d7e2ee">The <tspan fill="url(#accent)">problem-solving</tspan></text>
+  <text x="64" y="338" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="92" font-weight="800" letter-spacing="-3" fill="#d7e2ee">language.</text>
+
+  <text x="68" y="408" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="25" fill="#8b9bb0">Rules · constraints · worlds · symbolic models · compiled to C++</text>
+
+  <rect x="64" y="482" width="352" height="56" rx="12" fill="#57e6ff" fill-opacity="0.10" stroke="#57e6ff" stroke-opacity="0.35"/>
+  <text x="240" y="518" text-anchor="middle" font-family="Menlo, DejaVu Sans Mono, monospace" font-size="18" fill="#57e6ff">claire-language.com</text>
+
+  <text x="1136" y="520" text-anchor="end" font-family="Menlo, DejaVu Sans Mono, monospace" font-size="17" fill="#5f7188">XL Claire 3.8.0</text>
+  <text x="1136" y="548" text-anchor="end" font-family="Menlo, DejaVu Sans Mono, monospace" font-size="14" fill="#4c5c70">github.com/expert-solutions-clariprint/Claire</text>
+</svg>

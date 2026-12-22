@@ -2,7 +2,7 @@
 
 This document is a **Markdown adaptation and guided entry point** to the HTML manual for **XL Claire** (the “Claire language + XL extensions” distribution maintained by eXpert solutions / expert-solutions-clariprint).
 
-- **HTML manual (source of truth):** https://expert-solutions-clariprint.github.io/Claire/
+- **HTML manual (source of truth):** https://claire-language.com/manual/
 - **Repository:** https://github.com/expert-solutions-clariprint/Claire
 
 ---
@@ -212,7 +212,7 @@ If you’re documenting “XlClaire” for developers, these are the **practical
 ## 11) Where to go next
 
 - Read the **HTML manual** end-to-end for precise semantics:
-  - https://expert-solutions-clariprint.github.io/Claire/
+  - https://claire-language.com/manual/
 - Use the repository structure as a map:
   - `kernel/`, `meta/`, `console/`, `compile/`, `docs/`, …
 

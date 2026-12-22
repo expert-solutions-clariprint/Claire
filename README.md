@@ -10,8 +10,9 @@ CLAIRE is implemented in **C++** and provides both an **interpreter** and a **co
 - https://github.com/expert-solutions-clariprint/Claire/tree/master/whyXlClaire.md
 
 ## Documentation
+- Website: https://claire-language.com/
 - Quick start documentation (MD): https://github.com/expert-solutions-clariprint/Claire/tree/master/documentation.md
-- Canonical documentation (HTML manual): https://expert-solutions-clariprint.github.io/Claire/
+- Canonical documentation (HTML manual): https://claire-language.com/manual/
 
 > This repository is the developer Git.
 
@@ -20,7 +21,7 @@ CLAIRE is implemented in **C++** and provides both an **interpreter** and a **co
 ## Quick Guide / Entry Point (10 minutes)
 
 ### 1) Read the docs (don’t skip)
-- **Start here (HTML manual):** https://expert-solutions-clariprint.github.io/Claire/
+- **Start here (HTML manual):** https://claire-language.com/manual/
 - The `docs/` folder contains the sources used to generate the manual.
 
 ### 2) Build from source

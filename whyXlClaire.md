@@ -259,6 +259,6 @@ You’ll know quickly whether XL Claire is a “cheat code” for your domain.
 
 ## Links
 
-- XL Claire documentation (HTML manual): https://expert-solutions-clariprint.github.io/Claire/
+- XL Claire documentation (HTML manual): https://claire-language.com/manual/
 - Claire repository: https://github.com/expert-solutions-clariprint/Claire
 - ClaireToolKit (ecosystem modules): https://github.com/expert-solutions-clariprint/ClaireToolKit
