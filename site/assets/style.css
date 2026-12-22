@@ -63,6 +63,17 @@ a:hover { color: var(--cyan); }
 }
 
 .brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); letter-spacing: 0.12em; font-weight: 700; }
+.brand-logo {
+  width: 30px;
+  height: 32px;
+  object-fit: contain;
+  padding: 2px;
+  border-radius: 8px;
+  background: #eef3f8;
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 0 22px rgba(87, 230, 255, 0.14);
+}
+.brand-logo.small { width: 24px; height: 26px; border-radius: 6px; }
 .brand-mark {
   display: inline-grid;
   place-items: center;

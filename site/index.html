@@ -60,15 +60,23 @@
             "https://github.com/expert-solutions-clariprint"
           ]
         },
-        "contributor": {
-          "@type": "Person",
-          "name": "Xavier Péchoultres",
-          "url": "https://www.expert-solutions.fr/author/xpechoultres/",
-          "sameAs": [
-            "https://github.com/xpech",
-            "https://linkedin.com/in/xavier-pechoultres-915388/"
-          ]
-        },
+        "contributor": [
+          {
+            "@type": "Person",
+            "name": "Xavier Péchoultres",
+            "url": "https://www.expert-solutions.fr/7b3c2-about"
+          },
+          {
+            "@type": "Person",
+            "name": "Laurent Rebière",
+            "url": "https://www.expert-solutions.fr/7b3c2-about"
+          },
+          {
+            "@type": "Person",
+            "name": "Sylvain Bénilan",
+            "url": "https://www.expert-solutions.fr/7b3c2-about"
+          }
+        ],
         "sameAs": [
           "https://github.com/ycaseau/CLAIRE3.4",
           "https://en.wikipedia.org/wiki/Claire_(programming_language)"
@@ -92,7 +100,7 @@
 
   <header class="site-header">
     <a class="brand" href="#top" aria-label="CLAIRE home">
-      <span class="brand-mark">C</span>
+      <img class="brand-logo" src="assets/claire-logo.png" alt="CLAIRE logo" width="30" height="32">
       <span class="brand-text">CLAIRE<span class="brand-sub">/ XL</span></span>
     </a>
     <nav class="nav" aria-label="Main navigation">
@@ -509,8 +517,8 @@ rect &lt;: shape(width:float, height:float)
 
       <div class="refs-block">
         <div class="refs-head">
-          <h3>XL Claire · Expert Solutions · Xavier Péchoultres</h3>
-          <span class="tag">maintainers &amp; articles</span>
+          <h3>XL Claire · Expert Solutions · Xavier Péchoultres - Laurent Rebière - Sylvain Bénilan</h3>
+          <span class="tag">team &amp; articles</span>
         </div>
         <div class="refs-grid">
           <a class="ref-card" href="https://www.expert-solutions.fr/" target="_blank" rel="noreferrer">
@@ -524,18 +532,6 @@ rect &lt;: shape(width:float, height:float)
           <a class="ref-card" href="https://www.expert-solutions.fr/7b3c2-about" target="_blank" rel="noreferrer">
             <span class="ref-title">Expert Solutions · À propos</span>
             <span class="ref-desc">The team behind XL Claire, Clariprint and the ClaireToolKit modules.</span>
-          </a>
-          <a class="ref-card" href="https://www.expert-solutions.fr/author/xpechoultres/" target="_blank" rel="noreferrer">
-            <span class="ref-title">Xavier Péchoultres · author page</span>
-            <span class="ref-desc">Articles and publications about CLAIRE, XL Claire, GC and concurrent programming.</span>
-          </a>
-          <a class="ref-card" href="https://github.com/xpech" target="_blank" rel="noreferrer">
-            <span class="ref-title">Xavier Péchoultres · GitHub</span>
-            <span class="ref-desc">@xpech — software architect, founder of Expert Solutions, XL Claire maintainer.</span>
-          </a>
-          <a class="ref-card" href="https://linkedin.com/in/xavier-pechoultres-915388/" target="_blank" rel="noreferrer">
-            <span class="ref-title">Xavier Péchoultres · LinkedIn</span>
-            <span class="ref-desc">Professional profile and experience around CLAIRE, Clariprint and optimization.</span>
           </a>
           <a class="ref-card" href="https://github.com/expert-solutions-clariprint" target="_blank" rel="noreferrer">
             <span class="ref-title">Expert Solutions · GitHub org</span>
@@ -551,11 +547,11 @@ rect &lt;: shape(width:float, height:float)
           </a>
           <a class="ref-card" href="https://www.expert-solutions.fr/dynamic-garbage-collector" target="_blank" rel="noreferrer">
             <span class="ref-title">Dynamic garbage collector</span>
-            <span class="ref-desc">Research and work on CLAIRE's memory management and dynamic GC.</span>
+            <span class="ref-desc">Research on CLAIRE's memory management and dynamic GC (Xavier Péchoultres, Laurent Rebière).</span>
           </a>
           <a class="ref-card" href="https://www.expert-solutions.fr/programmation-concurrente-en-claire/" target="_blank" rel="noreferrer">
             <span class="ref-title">Concurrent programming in CLAIRE</span>
-            <span class="ref-desc">Article by Xavier Péchoultres on concurrency and parallel exploration in CLAIRE.</span>
+            <span class="ref-desc">Xavier Péchoultres on concurrency and parallel exploration in CLAIRE.</span>
           </a>
         </div>
       </div>
@@ -595,7 +591,7 @@ rect &lt;: shape(width:float, height:float)
 
   <footer class="site-footer">
     <div class="footer-brand">
-      <span class="brand-mark small">C</span>
+      <img class="brand-logo small" src="assets/claire-logo.png" alt="" width="24" height="26">
       <span>CLAIRE / XL Claire</span>
     </div>
     <p>Problem-solving language · rules · constraints · symbolic models · compiled to C++.</p>
