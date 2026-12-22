@@ -21,6 +21,7 @@
       <a href="#language">Language</a>
       <a href="#features">Features</a>
       <a href="#code">Code</a>
+      <a href="#examples">Examples</a>
       <a href="#ecosystem">Ecosystem</a>
       <a href="#history">History</a>
       <a href="#docs">Docs</a>
@@ -175,9 +176,124 @@ Openssl · Zlib · Pdf · Mail · Sax · Soap</code></pre>
       </div>
     </section>
 
+    <section id="examples" class="section">
+      <div class="section-head">
+        <p class="section-kicker">03 — Examples</p>
+        <h2>Three language ideas, in code.</h2>
+        <p class="section-lead">
+          Branch &amp; bound with worlds, inverse relations maintained by the runtime,
+          and method signatures driven by advanced types and subtypes.
+        </p>
+      </div>
+      <div class="examples-stack">
+        <article class="example-card">
+          <div class="example-head">
+            <div class="example-title"><span class="example-num">01</span><h3>Branch &amp; bound</h3></div>
+            <span class="tag">store · branch · contradiction!</span>
+          </div>
+          <p class="example-desc">
+            Defeasible slots are saved/restored by the world stack. <code>branch(expr)</code>
+            opens a temporary world, rolls back on <code>contradiction!</code>, and the upper bound
+            prunes branches that cannot beat the current best value.
+          </p>
+<pre><code>item &lt;: object(weight:integer, value:integer, selected?:boolean = false)
+store(selected?)
+
+bestValue:integer := 0
+bestItems:list[item] := list&lt;item&gt;()
+
+[bound(items:list[item], i:integer, w:integer, v:integer, cap:integer) : integer -&gt;
+  let b := v, rem := cap - w
+  in (for j in (i .. length(items))
+        (let it := items[j]
+         in (if (it.weight &lt;= rem)
+               (b :+ it.value, rem :- it.weight))),
+      b)]
+
+[search(items:list[item], i:integer, w:integer, v:integer, cap:integer) : void -&gt;
+  (if (v &gt; bestValue)
+     (bestValue := v,
+      bestItems := list&lt;item&gt;(),
+      for k in (1 .. length(items))
+        (if items[k].selected? bestItems :add items[k])),
+   if (i &gt; length(items) | bound(items, i, w, v, cap) &lt;= bestValue)
+     contradiction!(),
+   let it := items[i] in
+   (if (w + it.weight &lt;= cap)
+      branch((it.selected? := true, search(items, i + 1, w + it.weight, v + it.value, cap))),
+    branch((it.selected? := false, search(items, i + 1, w, v, cap)))))]
+
+(let items := list(item(weight = 2, value = 3), item(weight = 3, value = 4), item(weight = 4, value = 5))
+ in (try (search(items, 1, 0, 0, 5))
+     catch contradiction! none,
+     printf("best = ~A items = ~A\n", bestValue, length(bestItems))))</code></pre>
+        </article>
+
+        <article class="example-card">
+          <div class="example-head">
+            <div class="example-title"><span class="example-num">02</span><h3>Inverse relations</h3></div>
+            <span class="tag">inverse(husband) := wife</span>
+          </div>
+          <p class="example-desc">
+            Relations are first-class. Declaring two slots as inverses makes CLAIRE propagate
+            updates both ways: assigning <code>husband(mary) := john</code> automatically
+            updates <code>wife(john) := mary</code>. The same mechanism supports multi-valued
+            relations (<code>parents</code> / <code>children</code>).
+          </p>
+<pre><code>person &lt;: thing
+man &lt;: person
+woman &lt;: person
+man &lt;: person(wife:woman)
+woman &lt;: person(husband:man)
+(inverse(husband) := wife)
+
+john :: man()
+mary :: woman()
+(husband(mary) := john,
+ assert(wife(john) = mary),
+ assert(husband(mary) = john),
+ printf("wife(john)=~S\n", wife(john)))</code></pre>
+        </article>
+
+        <article class="example-card">
+          <div class="example-head">
+            <div class="example-title"><span class="example-num">03</span><h3>Advanced types &amp; subtype signatures</h3></div>
+            <span class="tag">overloading · unions · intervals · parametric lists</span>
+          </div>
+          <p class="example-desc">
+            Methods are overloaded by typed signatures. The most specific domain is selected
+            at dispatch time; union types, integer intervals, parametric collections and
+            abstract supertypes compose naturally in signatures.
+          </p>
+<pre><code>shape &lt;: object()
+circle &lt;: shape(radius:float)
+rect &lt;: shape(width:float, height:float)
+
+[area(s:shape) : float -&gt; 0.0]
+[area(c:circle) : float -&gt; 3.14159265 * c.radius * c.radius]
+[area(r:rect) : float -&gt; r.width * r.height]
+
+[total_area(shapes:list[shape]) : float -&gt;
+  let sum := 0.0
+  in (for s in shapes sum :+ area(s), sum)]
+
+[describe(s:(circle U rect)) : string -&gt;
+  if (s % circle) "round" else "rect"]
+
+[tier(n:(1 .. 1000)) : integer -&gt;
+  if (n &gt;= 500) 3 else (if (n &gt;= 100) 2 else 1)]
+
+(let shapes := list&lt;shape&gt;(circle(radius = 2.0), rect(width = 2.0, height = 3.0))
+ in (printf("area=~S\n", total_area(shapes)),
+     printf("desc=~S\n", describe(shapes[1])),
+     printf("tier=~S\n", tier(600))))</code></pre>
+        </article>
+      </div>
+    </section>
+
     <section id="ecosystem" class="section">
       <div class="section-head">
-        <p class="section-kicker">03 — The ecosystem</p>
+        <p class="section-kicker">04 — The ecosystem</p>
         <h2>Core language + production plumbing.</h2>
         <p class="section-lead">
           XL Claire ships the runtime and compiler. <strong>ClaireToolKit</strong> adds reusable
@@ -209,7 +325,7 @@ Openssl · Zlib · Pdf · Mail · Sax · Soap</code></pre>
 
     <section id="history" class="section">
       <div class="section-head">
-        <p class="section-kicker">04 — Lineage</p>
+        <p class="section-kicker">05 — Lineage</p>
         <h2>From CLAIRE 2 to CLAIRE 4.</h2>
         <p class="section-lead">
           CLAIRE was designed by <strong>Yves Caseau</strong> at Bouygues e-Lab and has evolved
@@ -310,7 +426,7 @@ Openssl · Zlib · Pdf · Mail · Sax · Soap</code></pre>
 
     <section id="docs" class="section">
       <div class="section-head">
-        <p class="section-kicker">05 — Start here</p>
+        <p class="section-kicker">06 — Start here</p>
         <h2>Download, build, explore.</h2>
       </div>
       <div class="start-grid">

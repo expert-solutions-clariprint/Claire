@@ -300,6 +300,44 @@ h2 { margin: 0; font-size: clamp(30px, 4vw, 46px); line-height: 1.08; letter-spa
 
 .quickstart { margin-top: 16px; }
 
+.examples-stack { display: grid; gap: 16px; }
+.example-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(17, 26, 39, 0.82), rgba(9, 13, 20, 0.9));
+  overflow: hidden;
+}
+.example-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.018);
+}
+.example-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.example-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--cyan);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 3px 7px;
+  background: rgba(87, 230, 255, 0.06);
+}
+.example-head h3 { margin: 0; font-size: 17px; }
+.example-desc { margin: 0; padding: 16px 20px 0; color: var(--muted); font-size: 14px; }
+.example-desc code {
+  font-size: 12px;
+  color: #b9d7ef;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+.example-card pre { padding: 18px 20px 22px; margin: 0; }
+
 .timeline {
   position: relative;
   margin: 0 0 34px;
@@ -393,6 +431,7 @@ h2 { margin: 0; font-size: clamp(30px, 4vw, 46px); line-height: 1.08; letter-spa
   main { width: min(100% - 32px, var(--max)); }
   .feature-grid, .start-grid, .code-grid, .eco-grid, .refs-grid { grid-template-columns: 1fr; }
   .timeline-item { grid-template-columns: 1fr; gap: 4px; }
+  .example-head { align-items: flex-start; flex-direction: column; }
   .site-header { padding: 12px 16px; }
   .site-footer { width: calc(100% - 32px); }
   .footer-domain { margin-left: 0; }
