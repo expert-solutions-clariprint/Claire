@@ -262,8 +262,9 @@ mary :: woman()
           </div>
           <p class="example-desc">
             Methods are overloaded by typed signatures. The most specific domain is selected
-            at dispatch time; union types, integer intervals, parametric collections and
-            abstract supertypes compose naturally in signatures.
+            at dispatch time; union types, integer intervals, singleton set types such as
+            <code>{"null"}</code>, parametric collections and abstract supertypes compose
+            naturally in signatures.
           </p>
 <pre><code>shape &lt;: object()
 circle &lt;: shape(radius:float)
@@ -283,10 +284,15 @@ rect &lt;: shape(width:float, height:float)
 [tier(n:(1 .. 1000)) : integer -&gt;
   if (n &gt;= 500) 3 else (if (n &gt;= 100) 2 else 1)]
 
+// {"null"} is a singleton type, strictly included in string
+[f(i:string) : integer -&gt; length(i)]
+[f(i:{"null"}) : integer -&gt; 0]
+
 (let shapes := list&lt;shape&gt;(circle(radius = 2.0), rect(width = 2.0, height = 3.0))
  in (printf("area=~S\n", total_area(shapes)),
      printf("desc=~S\n", describe(shapes[1])),
-     printf("tier=~S\n", tier(600))))</code></pre>
+     printf("tier=~S\n", tier(600)),
+     printf("f(null)=~S f(hello)=~S\n", f("null"), f("hello"))))</code></pre>
         </article>
       </div>
     </section>
