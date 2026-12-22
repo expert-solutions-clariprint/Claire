@@ -282,7 +282,16 @@ h2 { margin: 0; font-size: clamp(30px, 4vw, 46px); line-height: 1.08; letter-spa
   border-radius: var(--radius);
   background: rgba(13, 19, 29, 0.7);
 }
+.eco-panel.wide { grid-column: 1 / -1; }
 .eco-panel h3 { margin: 0 0 14px; font-family: var(--mono); font-size: 15px; color: var(--cyan); }
+.eco-panel code {
+  font-size: 12px;
+  color: #b9d7ef;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 5px;
+}
 .check-list { margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 14px; }
 .check-list li { padding: 5px 0 5px 20px; position: relative; }
 .check-list li::before { content: "✓"; position: absolute; left: 0; color: var(--green); }
