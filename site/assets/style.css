@@ -199,6 +199,7 @@ pre { font-size: 12.5px; line-height: 1.75; color: #c9d8e8; }
 .c-fld { color: #9fc3e8; }
 .c-ok { color: var(--green); }
 .c-prompt { color: var(--green); }
+.c-op { color: #8fb3d9; }
 
 .metrics {
   display: grid;

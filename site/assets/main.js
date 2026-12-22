@@ -1,5 +1,67 @@
-// Small progressive enhancement: reveal sections on scroll.
+// Progressive enhancements: syntax coloring for example blocks + scroll reveal.
 (() => {
+  const KEYWORDS = new Set([
+    'let', 'in', 'if', 'else', 'for', 'while', 'return', 'true', 'false',
+    'none', 'store', 'branch', 'assert', 'catch', 'try', 'contradiction!', 'U'
+  ]);
+  const TYPES = new Set([
+    'object', 'thing', 'integer', 'float', 'string', 'boolean', 'list', 'set',
+    'shape', 'circle', 'rect', 'item', 'man', 'woman', 'person'
+  ]);
+  const FUNCTIONS = new Set([
+    'printf', 'length', 'inverse', 'area', 'total_area', 'describe', 'tier',
+    'bound', 'search', 'wife', 'husband', 'f'
+  ]);
+  const TOKEN_RE = /(\/\/[^\n]*)|("(?:\\.|[^"\\])*")|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z0-9_?!]*)|(->|:=|:\+|-=|<=|>=|<>|::|[&|%+*=<>])|(\s+)|([\s\S])/g;
+
+  const span = (className, text) => {
+    const el = document.createElement('span');
+    el.className = className;
+    el.textContent = text;
+    return el;
+  };
+
+  function highlight(code) {
+    const text = code.textContent;
+    const frag = document.createDocumentFragment();
+    let match;
+    let lastDot = false;
+    TOKEN_RE.lastIndex = 0;
+    while ((match = TOKEN_RE.exec(text)) !== null) {
+      const [tok, comment, str, num, ident, op, ws] = match;
+      if (comment) {
+        frag.appendChild(span('c-com', tok));
+        lastDot = false;
+      } else if (str) {
+        frag.appendChild(span('c-str', tok));
+        lastDot = false;
+      } else if (num) {
+        frag.appendChild(span('c-num', tok));
+        lastDot = false;
+      } else if (ident) {
+        const after = text.slice(TOKEN_RE.lastIndex);
+        let cls = null;
+        if (KEYWORDS.has(ident)) cls = 'c-kw';
+        else if (TYPES.has(ident)) cls = 'c-ty';
+        else if (lastDot) cls = 'c-fld';
+        else if (FUNCTIONS.has(ident) || /^\s*\(/.test(after)) cls = 'c-fn';
+        frag.appendChild(cls ? span(cls, tok) : document.createTextNode(tok));
+        lastDot = false;
+      } else if (op) {
+        frag.appendChild(span('c-op', tok));
+        lastDot = tok === '.';
+      } else if (ws) {
+        frag.appendChild(document.createTextNode(tok));
+      } else {
+        frag.appendChild(document.createTextNode(tok));
+        lastDot = tok === '.';
+      }
+    }
+    code.replaceChildren(frag);
+  }
+
+  document.querySelectorAll('#examples pre code').forEach(highlight);
+
   const sections = document.querySelectorAll('.section');
   if (!('IntersectionObserver' in window) || !sections.length) return;
   sections.forEach((section) => {
