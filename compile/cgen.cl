@@ -434,7 +434,9 @@ class_princ(c:c_producer,self:class) : void
       (Instruction case self
             (Construct gc_usage*(self.args,loop),
              Definition true,
-             Call_method gc_usage*(self.args,loop),
+             // make_list calls list::make, which pushes a root even for SAFE_RESULT.
+             Call_method (if (self.arg.selector = make_list) true
+                          else gc_usage*(self.args,loop)),
              Call_slot gc_usage(self.arg,loop),
              Call_table gc_usage(self.arg,loop),
              Call_array gc_usage(self.arg,loop),
@@ -451,7 +453,8 @@ class_princ(c:c_producer,self:class) : void
              Ffor true, /*gc_or(gc_or(gc_usage(self.set_arg,loop), gc_usage(self.arg,true)),
              			gc_usage(self.forkedby,loop)),*/
              Let let x := get(value,self) in
-                      gc_or((if (loop & x % to_protect) true else false),
+                      // stat_let also emits to_protect for collection literals.
+                      gc_or((if (loop & x % (to_protect U List U Set U Tuple)) true else false),
                             gc_or(gc_usage(x,loop),
                                   gc_usage(self.arg, loop))),
              Assign let x := get(arg,self) in

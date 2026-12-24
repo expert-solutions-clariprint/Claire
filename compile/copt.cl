@@ -561,7 +561,7 @@ claire/*in_store*:boolean := false
     let f? := (c_func(self.test) & not(self.other) & gc_usage(self.test,loop) = false),
         v := check_var("v_while", s, loop),
         oldgcloop := OPT.loop_gc,
-        bloop := (OPT.loop_gc & gc_usage(self.arg,true) != false) in
+        bloop := ((OPT.loop_gc | OPT.protection) & gc_usage(self.arg,true) != false) in
        (printf("int loop_handle = ClEnv->cHandle;"), //<sb> support for "while (...) try ... break"
        breakline(),
         OPT.loop_gc := bloop,
