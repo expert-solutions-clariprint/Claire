@@ -294,8 +294,9 @@ claire/safe(x:any) : type[x] -> x
  -> case self
       (Variable false,
        global_variable not(gcsafe?(self.range)),
-       Construct (OPT.loop_gc & (self % List | self % Set)), // v3.3.3  List constructors are SAFE_RESULT by construction
-                                                             // but this protection is not enough in a loop
+       // A list literal can allocate while another argument is still live.
+       // Count it even outside loops, regardless of C++ evaluation order.
+       Construct (self % List | (OPT.loop_gc & self % Set)),
        Instruction false,            // defined recursively
        any false) ]                  // TODO : protect functions !!!!
 
