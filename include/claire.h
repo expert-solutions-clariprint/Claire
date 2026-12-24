@@ -708,13 +708,14 @@ public:
 
 	// reserves n slots in the garbage stack
   void gc_reserve(CL_INT n) {
-	if (index + n + 1 < maxGC || gcStackCongestion()) {
-		CL_INT i = index, j = i + n + 1;
-		gcStack[i] = (ClaireAny *)base;
-		base = i++;
-		for (; i <= j; i++) gcStack[i] = NULL;
-		index = j;
-	} else gc_error();
+    // One slot for the saved base, followed by n protected values.
+    if (n < 0) { gc_error(); return; }
+    while (n >= maxGC - index) {
+      if (!gcStackCongestion()) { gc_error(); return; }
+    }
+    gcStack[index] = (ClaireAny *)base;
+    base = index++;
+    for (CL_INT i = 0; i < n; ++i) gcStack[index++] = NULL;
   }
 
 };
