@@ -315,7 +315,7 @@ externC("\n#endif\n"))
 				(if (sig = SIGKILL | sig = SIGSTOP)
 					error("an attempt is made to ignore or supply a handler (~S) for ~S",p,sig)
 				else error("signal ~S is not a valid signal number",sig)))
-		else if (externC("(signal(sig->signo, kernel_sighandler_integer)==SIG_ERR)",integer) = 1)
+		else if (externC("kernel_install_signal(sig->signo)",integer) = 1)
 			(if (sig = SIGKILL | sig = SIGSTOP)
 				error("an attempt is made to ignore or supply a handler (~S) for ~S",p,sig)
 			else error("signal ~S is not a valid signal number",sig))),
@@ -490,10 +490,7 @@ SHOULD_BREAK?:boolean := false
 //<sb> install the SIGINT (system_error 34) handler
 (#if compiler.loading?
 	externC("\n#ifndef CLPC
-	    ::signal(SIGINT, kernel_sighandler_integer);
-	      #ifdef HAVE_SIGINTERRUPT
-	        siginterrupt(SIGINT, 1);
-	      #endif
+	    kernel_install_signal(SIGINT);
 	    #endif\n"))
 
 // *********************************************************************

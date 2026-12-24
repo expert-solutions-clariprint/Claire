@@ -4651,7 +4651,7 @@ CL_EXPORT CL_INT kernel_pop_signal() {
     while(isig < n_pending_signal) {
       CL_INT sig = pending_signals[isig++];
       if (sig == SIGINT)
-        while(isig + 1 < n_pending_signal && sig == pending_signals[isig+1])
+        while(isig < n_pending_signal && sig == pending_signals[isig])
           isig++;
       if(meta_sighandler_integer(sig) == CFALSE) {
         if(ClEnv->cHandle != 0) {
@@ -4678,6 +4678,19 @@ CL_EXPORT CL_INT kernel_pop_signal() {
   return 0;
 }
 
+CL_EXPORT int kernel_install_signal(int sig) {
+#ifdef CLPC
+  return signal(sig, kernel_sighandler_integer) == SIG_ERR;
+#else
+  struct sigaction action = {};
+  action.sa_handler = kernel_sighandler_integer;
+  sigemptyset(&action.sa_mask);
+  // Ctrl+C must wake blocking reads so the Claire handler can run.
+  action.sa_flags = (sig == SIGINT ? 0 : SA_RESTART);
+  return sigaction(sig, &action, NULL) == -1;
+#endif
+}
+
 CL_EXPORT void kernel_sighandler_integer(int sig) {
   #ifdef HAVE_SIGPROCMASK
   sigset_t nset, oset;
@@ -4693,9 +4706,6 @@ CL_EXPORT void kernel_sighandler_integer(int sig) {
         sig;
     n_pending_signal++;
   }
-  #ifndef CLPC
-  signal(sig, kernel_sighandler_integer); //<sb> reinstall the signal
-  #endif
   #ifdef HAVE_SIGPROCMASK
   sigprocmask(SIG_SETMASK, &oset, NULL);
   #endif
@@ -8239,13 +8249,12 @@ CL_EXPORT void sleep_integer(CL_INT ms) {
   Sleep(ms);
 #else
   if(ms <= 0) return;
-  timeval tv;
-  int rc;
-  do {
-    tv.tv_sec = ms / 1000;
-    tv.tv_usec = 1000 * (ms % 1000);
-    rc = select(1, NULL, NULL, NULL, &tv);
-  } while(rc == -1 && errno == EINTR);
+  struct timespec delay;
+  delay.tv_sec = ms / 1000;
+  delay.tv_nsec = (ms % 1000) * 1000000;
+  while (nanosleep(&delay, &delay) == -1 && errno == EINTR) {
+    POP_SIGNAL;
+  }
 #endif
 }
 
@@ -9548,9 +9557,11 @@ CL_EXPORT tuple *waitpid_status_integer(CL_INT process, ClaireBoolean* block) {
     pid_t wpid;
     // waitpid() returns 0 if the child process is still running, or the 
     // process id if it stopped.  It can also return -1 in case of error.
-    if (block == CTRUE)
-      wpid = waitpid((pid_t)process, &status, WUNTRACED);
-    else wpid = waitpid((pid_t)process, &status, WNOHANG|WUNTRACED);
+    for (;;) {
+      wpid = waitpid((pid_t)process, &status, WUNTRACED | (block == CTRUE ? 0 : WNOHANG));
+      if (wpid != -1 || errno != EINTR) break;
+      POP_SIGNAL;
+    }
   if(wpid == -1) Cerrorno(74,_string_("waitpid failed"),0);
   else if(wpid == 0) result = tuple::allocStack(3,0,0,-1);
   else {

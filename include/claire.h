@@ -469,6 +469,7 @@ extern CL_EXPORT CL_INT claire_runs;
 
 //<sb> a general signal handler at the Kernel level
 extern CL_EXPORT void kernel_sighandler_integer(int sig);
+extern CL_EXPORT int kernel_install_signal(int sig);
 extern CL_EXPORT OID gc_error();
 extern CL_EXPORT void error_execution_stack_full();
 
