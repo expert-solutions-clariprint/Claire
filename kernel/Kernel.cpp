@@ -2277,7 +2277,7 @@ void ClaireAllocation::gc(char *cause) {
     if(chunkCongestion()) increaseChunk();
   }
   msec(origin_exec);
-  if (LOGO) Ctracef("GC %d end\n", numGC);
+  if (LOGO) Ctracef("GC %d end %s\n", numGC, cause);
   inside_gc--;
   if(sampling) sample_once();
   numGC++;
