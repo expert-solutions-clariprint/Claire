@@ -4490,9 +4490,9 @@ CL_EXPORT list *store_add(list *l,OID y)
 
 CL_EXPORT CL_INT worldCongestion() {
   CL_INT good = 1;
-  if (ClRes->iIndex >= ClAlloc->maxHist ||
-    ClRes->oIndex >= ClAlloc->maxHist ||
-    ClRes->fIndex >= ClAlloc->maxHist) {
+  if (ClRes->iIndex >= ClAlloc->maxHist - 1 ||
+    ClRes->oIndex >= ClAlloc->maxHist - 1 ||
+    ClRes->fIndex >= ClAlloc->maxHist - 1) {
   good = 0;
   if(ClAlloc->mem_auto) {
     CL_INT oldHist = ClAlloc->maxHist;
@@ -4534,6 +4534,7 @@ CL_EXPORT void world_push ()
  ClRes->cWorld++;
  ClRes->cWorldId++;                  // v3.2.04
  ClRes->haiStack[++ClRes->iIndex] = (OID *) ClRes->iBase;
+ ClRes->hviStack[ClRes->iIndex] = 0;
  ClRes->iBase = ClRes->iIndex;
  ClRes->haoStack[++ClRes->oIndex] = (OID *) ClRes->oBase;
  ClRes->hvoStack[ClRes->oIndex] = NULL;
@@ -4546,7 +4547,7 @@ CL_EXPORT void world_pop ()
 {ClRes->cWorldId++;                       // v3.2.04
  if (ClRes->cWorld-- == 0) ClRes->cWorld++;
  else {CL_INT x = ClRes->iIndex + 1, y = ClRes->iBase;
-       while (--x != y) {*(ClRes->haiStack[x]) = ClRes->hviStack[x];}
+       while (--x != y) {if (ClRes->haiStack[x]) *(ClRes->haiStack[x]) = ClRes->hviStack[x];}
        ClRes->iIndex = y - 1;
        ClRes->iBase = (CL_INT) ClRes->haiStack[y];
        x = ClRes->oIndex + 1; y = ClRes->oBase;
@@ -4554,7 +4555,7 @@ CL_EXPORT void world_pop ()
        ClRes->oIndex = y - 1;
        ClRes->oBase = (CL_INT) ClRes->haoStack[y];
        x = ClRes->fIndex + 1; y = ClRes->fBase;
-       while (--x != y) {*( (double *) ClRes->hafStack[x]) = ClRes->hvfStack[x];}
+       while (--x != y) {if (ClRes->hafStack[x]) *( (double *) ClRes->hafStack[x]) = ClRes->hvfStack[x];}
        ClRes->fIndex = y - 1;
        ClRes->fBase = (CL_INT) ClRes->hafStack[y];}}
 
@@ -4566,14 +4567,14 @@ CL_EXPORT void world_remove (void)
         if (ClRes->cWorld == -1) ClRes->cWorld++;
         CL_INT y = ClRes->iBase;
         ClRes->iBase = (CL_INT) ClRes->haiStack[y];       // v3.2.04: base(n - 1) is restored ...
-        ClRes->haiStack[y] = &(ClRes->hviStack[y]);    // .. and the cell for base(n) is neutralized
+        // Skip committed markers on rollback, even after history relocation.
+        ClRes->haiStack[y] = NULL;
         y = ClRes->oBase;
         ClRes->oBase = (CL_INT) ClRes->haoStack[y];
-        if (ClRes->haoStack[y] != NULL) 
-          ClRes->haoStack[y] = (OID *) &(ClRes->hvoStack[y]);
+        ClRes->haoStack[y] = NULL;
         y = ClRes->fBase;
         ClRes->fBase = (CL_INT) ClRes->hafStack[y];
-        ClRes->hafStack[y] = (double *) &(ClRes->hvfStack[y]);}}
+        ClRes->hafStack[y] = NULL;}}
        
 
 // this is the tough version that is irreversible

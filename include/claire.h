@@ -878,13 +878,20 @@ static inline OID *GC_ARRAY(OID *a)
 
 extern CL_EXPORT CL_INT worldCongestion();
 
+// A failed reservation must leave the previous world safe to unwind.
+static inline bool worldAdvance(CL_INT &index) {
+  if (index >= ClAlloc->maxHist - 1 && !worldCongestion()) return false;
+  ++index;
+  return true;
+}
+
 
 // objects and primitive
 static inline ClaireObject* STOREREF(ClaireObject* y)
 {
   if (ClRes->cWorld != 0)
   {
-    if (++ClRes->oIndex < ClAlloc->maxHist || worldCongestion())
+    if (worldAdvance(ClRes->oIndex))
     {
       ClRes->haoStack[ClRes->oIndex] = NULL;
       ClRes->hvoStack[ClRes->oIndex] = y;
@@ -898,7 +905,7 @@ static inline ClaireObject* STOREREF(ClaireObject* y)
 // integer and OIDs
 /*
 #define STOREI_(x,y) ((x != y) ? ((ClRes->cWorld != 0) ? \
-        ((++ClRes->iIndex < ClAlloc->maxHist || worldCongestion()) ? \
+        ((worldAdvance(ClRes->iIndex)) ? \
          (x = (ClRes->hviStack[ClRes->iIndex] = \
                   *(ClRes->haiStack[ClRes->iIndex] = ((CL_INT *) &(x))), y)) : \
           Cerror(37,0,0)) : \
@@ -908,7 +915,7 @@ static inline CL_INT STOREI(ClaireObject *obj,CL_INT *x,CL_INT y)
 {
   STOREREF(obj);
 	return ((*x != y) ? ((ClRes->cWorld != 0) ? \
-        ((++ClRes->iIndex < ClAlloc->maxHist || worldCongestion()) ? \
+        ((worldAdvance(ClRes->iIndex)) ? \
          (*x = (ClRes->hviStack[ClRes->iIndex] = \
                   *(ClRes->haiStack[ClRes->iIndex] = ((OID *)(x))), y)) : \
           Cerror(37,0,0)) : \
@@ -918,7 +925,7 @@ static inline CL_INT STOREI(ClaireObject *obj,CL_INT *x,CL_INT y)
 static inline CL_INT STOREI(CL_INT *x,CL_INT y)
 {
   return ((*x != y) ? ((ClRes->cWorld != 0) ? \
-        ((++ClRes->iIndex < ClAlloc->maxHist || worldCongestion()) ? \
+        ((worldAdvance(ClRes->iIndex)) ? \
          (*x = (ClRes->hviStack[ClRes->iIndex] = \
                   *(ClRes->haiStack[ClRes->iIndex] = ((OID *)(x))), y)) : \
           Cerror(37,0,0)) : \
@@ -952,7 +959,7 @@ static inline unsigned CL_INT STOREI(ClaireObject *x,unsigned CL_INT y)
 
 // objects and primitive
 #define STOREO(x,y) ((x != y) ? ((ClRes->cWorld != 0) ? \
-        ((++ClRes->oIndex < ClAlloc->maxHist || worldCongestion()) ? \
+        ((worldAdvance(ClRes->oIndex)) ? \
          (x = (ClRes->hvoStack[ClRes->oIndex] = (ClaireObject *) \
                   *(ClRes->haoStack[ClRes->oIndex] = ((CL_INT *) &(x))), y)) : \
           (Cerror(37,0,0),y)) : \
@@ -964,7 +971,7 @@ static inline ClaireObject * STOREO(ClaireObject*o,ClaireObject **x,ClaireObject
 {
   STOREREF(o);
 	return ((*x != y) ? ((ClRes->cWorld != 0) ? \
-		((++ClRes->oIndex < ClAlloc->maxHist || worldCongestion()) ? \
+		((worldAdvance(ClRes->oIndex)) ? \
          (*x = (ClRes->hvoStack[ClRes->oIndex] = (ClaireObject *) \
                   *(ClRes->haoStack[ClRes->oIndex] = ((OID *) (x))), y)) : \
           (Cerror(37,0,0),y)) : \
@@ -973,7 +980,7 @@ static inline ClaireObject * STOREO(ClaireObject*o,ClaireObject **x,ClaireObject
 
 
 
-/*        ((++ClRes->oIndex < ClAlloc->maxHist || worldCongestion()) ? \
+/*        ((worldAdvance(ClRes->oIndex)) ? \
          (ClRes->hvoStack[ClRes->oIndex] = (ClaireObject *)NULL, y) : \
           (Cerror(37,0,0),y)) */
 	
@@ -981,7 +988,7 @@ static inline ClaireObject * STOREO(ClaireObject*o,ClaireObject **x,ClaireObject
 // floats
 /*
 #define STOREF_(x,y) ((x != y) ? ((ClRes->cWorld != 0) ? \
-        ((++ClRes->fIndex < ClAlloc->maxHist || worldCongestion()) ? \
+        ((worldAdvance(ClRes->fIndex)) ? \
          (x = (ClRes->hvfStack[ClRes->fIndex] = \
                   *( (double *) (ClRes->hafStack[ClRes->fIndex] = ((CL_INT *) &(x)))), y)) : \
           Cerror(37,0,0)) : \
@@ -992,7 +999,7 @@ static inline double STOREF(ClaireObject* o,double *x,double y)
   STOREREF(o);
 	if (*x != y && ClRes->cWorld != 0)
 	{
-		if (++ClRes->fIndex < ClAlloc->maxHist || worldCongestion())
+		if (worldAdvance(ClRes->fIndex))
 		{
 			ClRes->hvfStack[ClRes->fIndex] = *x;
 			ClRes->hafStack[ClRes->fIndex] = x;

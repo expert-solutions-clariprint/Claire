@@ -78,15 +78,15 @@ extern double CKernelRelease;
 // we now have three macros STOREOID, STOREOBJ and STOREFLOAT
 // STOREOID(x,y)  does the book-keeping so that the value y (an OID) for x (a container) in remembered
 // for a defeasible update
-#define STOREOID(x,y) {if (++ClRes->iIndex >= ClAlloc->maxHist && worldCongestion() == 0) Cerror(37,1,0); \
+#define STOREOID(x,y) {if (!worldAdvance(ClRes->iIndex)) Cerror(37,1,0); \
 						ClRes->haiStack[ClRes->iIndex] = (OID*)x; ClRes->hviStack[ClRes->iIndex] = (OID)y;}
 
 // same when y is an object (X*) and x a containter
-#define STOREOBJ(x,y) {if (++ClRes->oIndex >= ClAlloc->maxHist && worldCongestion() == 0) Cerror(37,2,0); \
+#define STOREOBJ(x,y) {if (!worldAdvance(ClRes->oIndex)) Cerror(37,2,0); \
 						ClRes->haoStack[ClRes->oIndex] = (OID*)x; ClRes->hvoStack[ClRes->oIndex] = (ClaireObject*)y; }
                        
 
-#define STOREFLOAT(x,y) {if (++ClRes->fIndex >= ClAlloc->maxHist && worldCongestion() == 0) Cerror(37,3,0); \
+#define STOREFLOAT(x,y) {if (!worldAdvance(ClRes->fIndex)) Cerror(37,3,0); \
 						ClRes->hafStack[ClRes->fIndex] = (double *) x;\
                          ClRes->hvfStack[ClRes->fIndex] = y;}
 
