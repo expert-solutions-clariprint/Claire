@@ -4329,9 +4329,10 @@ static inline CL_INT Cpointer(OID x, ClaireClass *c) {return CPOINTER(x,c);}
 
 // moves the stack pointer up by x units */
 CL_EXPORT void stack_add(CL_INT x)
-{CL_INT z = ClEnv->base + x;
- if (z + 100 >= ClAlloc->maxStack) // take a range so that the error handler can execute
+{ // Keep room for the error handler and check before adding the frame size.
+ if (x < 0 || x >= ClAlloc->maxStack - 100 - ClEnv->base)
    error_execution_stack_full();
+ CL_INT z = ClEnv->base + x;
  OID fill = _oid_(Core.undefined_debug);
  while(ClEnv->index <= z)
   ClEnv->stack[ClEnv->index++] = fill;
@@ -4363,10 +4364,8 @@ OID stack_apply_function_more(ClaireFunction *f, CL_INT n, CL_INT m, CL_INT i, O
 
 //<sb> throw an execution stack overflow error
 CL_EXPORT void error_execution_stack_full() {
-   if (ClEnv->exception_I == NULL ||
-       !(ClEnv->exception_I->isa == Kernel._system_error &&
-         ((system_error*)ClEnv->exception_I)->index == 24))
-     Cerror(24,ClEnv->index,0);
+   // exception_I may still refer to a previously caught overflow.
+   Cerror(24,ClEnv->index,0);
 }
 
 // apply a function to a list of arguments placed into the stack (m to n)
