@@ -4,6 +4,7 @@
     test_temporary_lists(),
     test_serialization(),
     test_worlds(),
+    test_float_store(),
     printf("PASS runtime\n")]
 
 [run_test(mode:string) : void ->

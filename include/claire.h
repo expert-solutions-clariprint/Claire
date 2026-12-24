@@ -997,17 +997,14 @@ static inline ClaireObject * STOREO(ClaireObject*o,ClaireObject **x,ClaireObject
 */
 static inline double STOREF(ClaireObject* o,double *x,double y)
 {
-  STOREREF(o);
-	if (*x != y && ClRes->cWorld != 0)
-	{
-		if (worldAdvance(ClRes->fIndex))
-		{
-			ClRes->hvfStack[ClRes->fIndex] = *x;
-			ClRes->hafStack[ClRes->fIndex] = x;
-			*x = y;
-		} else Cerror(37,0,0);
-	}
-	return y;
+  if (*x != y && ClRes->cWorld != 0) {
+    STOREREF(o);
+    if (!worldAdvance(ClRes->fIndex)) Cerror(37,0,0);
+    ClRes->hvfStack[ClRes->fIndex] = *x;
+    ClRes->hafStack[ClRes->fIndex] = x;
+  }
+  *x = y;
+  return y;
 }
 
 // new in v3.2: give the address of a slot
