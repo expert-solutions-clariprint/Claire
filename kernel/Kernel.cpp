@@ -8482,8 +8482,9 @@ CL_EXPORT double make_date_string(char *self) {
   CL_INT H = 0;
   CL_INT M = 0;
   CL_INT S = 0;
-  char sep = ' ';
-  char offsetsign = ' ';
+  // A width-one scanf scanset also writes a terminating NUL.
+  char sep[2] = {};
+  char offsetsign[2] = {};
   CL_INT offset_val_h = 0;
   CL_INT offset_val_m = 0;
   char tz_name[16];
@@ -8500,16 +8501,16 @@ else if (sscanf(self, "%*10[A-z], %ld-%3s-%ld %ld:%ld:%ld GMT", &d, month_name,&
 //xp Sun Nov 6 08:49:37 1994       ; ANSI C's asctime() format
 else if (sscanf(self, "%*3[A-z] %3[A-z] %ld %ld:%ld:%ld %ld", month_name, &d, &H, &M, &S, &y) == 6) { memcpy(tz_name,"UTC",4); /* XML Schema ISO 8601 extention : named timezone */ }
 /* ISO , xp add T seperator support and timezone */
-else if (sscanf(self, "%ld-%ld-%ld%1[T ]%ld:%ld:%ld%1[-+]%2ld:%2ld", &y, &m, &d,&sep, &H, &M, &S, &offsetsign, &offset_val_h, &offset_val_m) == 10) { month_name[0] = '\0'; /* XML Schema ISO 8601 extention : named timezone */ }
-  else if (sscanf(self, "%ld-%ld-%ld%1[T ]%ld:%ld:%ld%1[-+]%2ld%2ld", &y, &m, &d,&sep, &H, &M, &S, &offsetsign, &offset_val_h, &offset_val_m) == 10) { /* XML Schema ISO 8601 extention : named timezone */ }
-else if (sscanf(self, "%ld-%ld-%ld%1[T ]%ld:%ld:%ld %1[-+]%2ld:%2ld", &y, &m, &d,&sep, &H, &M, &S, &offsetsign, &offset_val_h, &offset_val_m) == 10) { month_name[0] = '\0'; /* XML Schema ISO 8601 extention : named timezone */ }
-  else if (sscanf(self, "%ld-%ld-%ld%1[T ]%ld:%ld:%ld %1[-+]%2ld%2ld", &y, &m, &d,&sep, &H, &M, &S, &offsetsign, &offset_val_h, &offset_val_m) == 10) { /* XML Schema ISO 8601 extention : named timezone */ }
-  else if (sscanf(self, "%ld-%ld-%ld%1[T ]%ld:%ld:%ld%15s", &y, &m, &d,&sep, &H, &M, &S, tz_name ) == 8) { offset_val_h = 0; offset_val_m=0; offsetsign = ' '; /* XML Schema ISO 8601 extention : for named timezone */ }
-  else if (sscanf(self, "%ld-%ld-%ld%1[T ]%ld:%ld:%ld", &y, &m, &d, &sep, &H, &M, &S) == 7) {tz_name[0] = '\0'; offset_val_h = 0; offset_val_m=0; offsetsign = ' '; }
-  else if (sscanf(self, "%ld-%ld-%ld%1[T ]%ld:%ld", &y, &m, &d, &sep, &H, &M) == 6) {S = 0;}
+else if (sscanf(self, "%ld-%ld-%ld%1[T ]%ld:%ld:%ld%1[-+]%2ld:%2ld", &y, &m, &d,sep, &H, &M, &S, offsetsign, &offset_val_h, &offset_val_m) == 10) { month_name[0] = '\0'; /* XML Schema ISO 8601 extention : named timezone */ }
+  else if (sscanf(self, "%ld-%ld-%ld%1[T ]%ld:%ld:%ld%1[-+]%2ld%2ld", &y, &m, &d,sep, &H, &M, &S, offsetsign, &offset_val_h, &offset_val_m) == 10) { /* XML Schema ISO 8601 extention : named timezone */ }
+else if (sscanf(self, "%ld-%ld-%ld%1[T ]%ld:%ld:%ld %1[-+]%2ld:%2ld", &y, &m, &d,sep, &H, &M, &S, offsetsign, &offset_val_h, &offset_val_m) == 10) { month_name[0] = '\0'; /* XML Schema ISO 8601 extention : named timezone */ }
+  else if (sscanf(self, "%ld-%ld-%ld%1[T ]%ld:%ld:%ld %1[-+]%2ld%2ld", &y, &m, &d,sep, &H, &M, &S, offsetsign, &offset_val_h, &offset_val_m) == 10) { /* XML Schema ISO 8601 extention : named timezone */ }
+  else if (sscanf(self, "%ld-%ld-%ld%1[T ]%ld:%ld:%ld%15s", &y, &m, &d,sep, &H, &M, &S, tz_name ) == 8) { offset_val_h = 0; offset_val_m=0; offsetsign[0] = ' '; /* XML Schema ISO 8601 extention : for named timezone */ }
+  else if (sscanf(self, "%ld-%ld-%ld%1[T ]%ld:%ld:%ld", &y, &m, &d, sep, &H, &M, &S) == 7) {tz_name[0] = '\0'; offset_val_h = 0; offset_val_m=0; offsetsign[0] = ' '; }
+  else if (sscanf(self, "%ld-%ld-%ld%1[T ]%ld:%ld", &y, &m, &d, sep, &H, &M) == 6) {S = 0;}
 /* human */
-  else if (sscanf(self, "%ld/%ld/%ld%1[T ]%ld:%ld:%ld", &d, &m, &y, &sep, &H, &M, &S) == 7) {}
-  else if (sscanf(self, "%ld/%ld/%ld%1[T ]%ld:%ld", &d, &m, &y, &sep, &H, &M) == 6) {S = 0;}
+  else if (sscanf(self, "%ld/%ld/%ld%1[T ]%ld:%ld:%ld", &d, &m, &y, sep, &H, &M, &S) == 7) {}
+  else if (sscanf(self, "%ld/%ld/%ld%1[T ]%ld:%ld", &d, &m, &y, sep, &H, &M) == 6) {S = 0;}
   else if (sscanf(self, "%ld/%ld/%ld", &d, &m, &y) == 3) {H = 0;M = 0;S = 0;}
   else if (sscanf(self, "%ld/%ld", &d, &m) == 2) {H = 0;M = 0;S = 0;}
   else if (sscanf(self, "%ld-%ld-%ld", &y, &m, &d) == 3) {H = 0;M = 0;S = 0;}
@@ -8524,16 +8525,16 @@ else if (sscanf(self, "%ld-%ld-%ld%1[T ]%ld:%ld:%ld %1[-+]%2ld:%2ld", &y, &m, &d
   //xp Sun Nov 6 08:49:37 1994       ; ANSI C's asctime() format
   else if (sscanf(self, "%*3[A-z] %3[A-z] %d %d:%d:%d %d", month_name, &d, &H, &M, &S, &y) == 6) { memcpy(tz_name,"UTC",4); /* XML Schema ISO 8601 extention : named timezone */ }
   /* ISO , xp add T seperator support and timezone */
-  else if (sscanf(self, "%d-%d-%d%1[T ]%d:%d:%d%1[-+]%2d:%2d", &y, &m, &d,&sep, &H, &M, &S, &offsetsign, &offset_val_h, &offset_val_m) == 10) { month_name[0] = '\0'; /* XML Schema ISO 8601 extention : named timezone */ }
-    else if (sscanf(self, "%d-%d-%d%1[T ]%d:%d:%d%1[-+]%2d%2d", &y, &m, &d,&sep, &H, &M, &S, &offsetsign, &offset_val_h, &offset_val_m) == 10) { /* XML Schema ISO 8601 extention : named timezone */ }
-  else if (sscanf(self, "%d-%d-%d%1[T ]%d:%d:%d %1[-+]%2d:%2d", &y, &m, &d,&sep, &H, &M, &S, &offsetsign, &offset_val_h, &offset_val_m) == 10) { month_name[0] = '\0'; /* XML Schema ISO 8601 extention : named timezone */ }
-    else if (sscanf(self, "%d-%d-%d%1[T ]%d:%d:%d %1[-+]%2d%2d", &y, &m, &d,&sep, &H, &M, &S, &offsetsign, &offset_val_h, &offset_val_m) == 10) { /* XML Schema ISO 8601 extention : named timezone */ }
-    else if (sscanf(self, "%d-%d-%d%1[T ]%d:%d:%d%15s", &y, &m, &d,&sep, &H, &M, &S, tz_name ) == 8) { offset_val_h = 0; offset_val_m=0; offsetsign = ' '; /* XML Schema ISO 8601 extention : for named timezone */ }
-    else if (sscanf(self, "%d-%d-%d%1[T ]%d:%d:%d", &y, &m, &d, &sep, &H, &M, &S) == 7) {tz_name[0] = '\0'; offset_val_h = 0; offset_val_m=0; offsetsign = ' '; }
-    else if (sscanf(self, "%d-%d-%d%1[T ]%d:%d", &y, &m, &d, &sep, &H, &M) == 6) {S = 0;}
+  else if (sscanf(self, "%d-%d-%d%1[T ]%d:%d:%d%1[-+]%2d:%2d", &y, &m, &d,sep, &H, &M, &S, offsetsign, &offset_val_h, &offset_val_m) == 10) { month_name[0] = '\0'; /* XML Schema ISO 8601 extention : named timezone */ }
+    else if (sscanf(self, "%d-%d-%d%1[T ]%d:%d:%d%1[-+]%2d%2d", &y, &m, &d,sep, &H, &M, &S, offsetsign, &offset_val_h, &offset_val_m) == 10) { /* XML Schema ISO 8601 extention : named timezone */ }
+  else if (sscanf(self, "%d-%d-%d%1[T ]%d:%d:%d %1[-+]%2d:%2d", &y, &m, &d,sep, &H, &M, &S, offsetsign, &offset_val_h, &offset_val_m) == 10) { month_name[0] = '\0'; /* XML Schema ISO 8601 extention : named timezone */ }
+    else if (sscanf(self, "%d-%d-%d%1[T ]%d:%d:%d %1[-+]%2d%2d", &y, &m, &d,sep, &H, &M, &S, offsetsign, &offset_val_h, &offset_val_m) == 10) { /* XML Schema ISO 8601 extention : named timezone */ }
+    else if (sscanf(self, "%d-%d-%d%1[T ]%d:%d:%d%15s", &y, &m, &d,sep, &H, &M, &S, tz_name ) == 8) { offset_val_h = 0; offset_val_m=0; offsetsign[0] = ' '; /* XML Schema ISO 8601 extention : for named timezone */ }
+    else if (sscanf(self, "%d-%d-%d%1[T ]%d:%d:%d", &y, &m, &d, sep, &H, &M, &S) == 7) {tz_name[0] = '\0'; offset_val_h = 0; offset_val_m=0; offsetsign[0] = ' '; }
+    else if (sscanf(self, "%d-%d-%d%1[T ]%d:%d", &y, &m, &d, sep, &H, &M) == 6) {S = 0;}
   /* human */
-    else if (sscanf(self, "%d/%d/%d%1[T ]%d:%d:%d", &d, &m, &y, &sep, &H, &M, &S) == 7) {}
-    else if (sscanf(self, "%d/%d/%d%1[T ]%d:%d", &d, &m, &y, &sep, &H, &M) == 6) {S = 0;}
+    else if (sscanf(self, "%d/%d/%d%1[T ]%d:%d:%d", &d, &m, &y, sep, &H, &M, &S) == 7) {}
+    else if (sscanf(self, "%d/%d/%d%1[T ]%d:%d", &d, &m, &y, sep, &H, &M) == 6) {S = 0;}
     else if (sscanf(self, "%d/%d/%d", &d, &m, &y) == 3) {H = 0;M = 0;S = 0;}
     else if (sscanf(self, "%d/%d", &d, &m) == 2) {H = 0;M = 0;S = 0;}
     else if (sscanf(self, "%d-%d-%d", &y, &m, &d) == 3) {H = 0;M = 0;S = 0;}
@@ -8579,13 +8580,13 @@ else if (sscanf(self, "%ld-%ld-%ld%1[T ]%ld:%ld:%ld %1[-+]%2ld:%2ld", &y, &m, &d
   }
 
   //xp: timezone support
-  if (offsetsign == '-')
+  if (offsetsign[0] == '-')
   {
     // negative offset
     old_tz = tzset_string("UTC");
     H += offset_val_h;
     M += offset_val_m;
-  } else if (offsetsign == '+')
+  } else if (offsetsign[0] == '+')
   {
     // positive offset
     old_tz = tzset_string("UTC");

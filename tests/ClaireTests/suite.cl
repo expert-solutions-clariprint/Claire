@@ -1,6 +1,7 @@
 [run_all() : void ->
     test_collections(),
     test_strings(),
+    test_date_parsing(),
     test_temporary_lists(),
     test_serialization(),
     test_worlds(),

@@ -27,3 +27,11 @@
 [test_temporary_lists() : void ->
     check_test(explode("abc","") = list("a","b","c"), "temporary lists"),
     check_test(list("a","b","c") = explode("abc",""), "temporary lists reversed")]
+
+[test_date_parsing() : void ->
+    check_test(make_date("2024-02-29T12:34:56+02:30") =
+               make_date("2024-02-29T10:04:56+00:00"), "positive UTC offset"),
+    check_test(make_date("2024-02-29 12:34:56-0230") =
+               make_date("2024-02-29T15:04:56+00:00"), "negative UTC offset"),
+    check_test(make_date("29/02/2024 12:34") =
+               make_date("2024-02-29T12:34:00"), "date without seconds")]
