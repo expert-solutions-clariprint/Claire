@@ -32,6 +32,9 @@ Après `make tmpclaire2`, les commandes complémentaires
 `sh tests/check.sh signals`, `sh tests/check.sh address` et
 `sh tests/check.sh undefined` testent respectivement la file interne
 C++ et le module interprété avec le noyau instrumenté par ASan ou UBSan.
+Sous `-gcstress`, ces deux noyaux instrumentés disposent de 60 secondes
+pour atteindre `READY`, contre 15 secondes habituellement. Le délai de
+réponse à chaque signal reste de 0,8 seconde.
 
 ## Protection des listes temporaires
 

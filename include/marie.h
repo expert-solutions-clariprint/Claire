@@ -60,7 +60,7 @@ extern double CKernelRelease;
                        ((s == Kernel._array) ? _array_(x) : \
                        ((s == Kernel._void) ? CNULL : ClAlloc->import(s,(OID *) x))))))
 
-#define CPOINTER(x,s) ((s == Kernel._object) ? ((CL_INT)(x << ADDRTRANS)) : \
+#define CPOINTER(x,s) ((s == Kernel._object) ? ((CL_INT)((CL_UNSIGNED)(x) << ADDRTRANS)) : \
                       ((s == Kernel._any || s == Kernel._integer) ? x : \
                       ((s == Kernel._array) ? ((CL_INT) array_v(x)) : \
                       ((s == Kernel._void) ? NULL : OBJECT(ClaireImport,x)->value))))

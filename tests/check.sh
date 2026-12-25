@@ -36,7 +36,8 @@ case ${1:-all} in
     "$cxx" $flags -fsanitize="$1" -fno-sanitize-recover=all kernel/Kernel.cpp console/clConsole.o csrc/*.o -ledit -o "$build/claire"
     cd tests/ClaireTests
     python3 ../pressure.py "$build/claire"
-    python3 ../interrupt.py "$build/claire"
+    # Instrumented kernels take longer to load ClaireTests under -gcstress.
+    python3 ../interrupt.py "$build/claire" --stress-ready-timeout 60
     ;;
   *) exit 2 ;;
 esac

@@ -113,9 +113,9 @@
 #endif
 
 
+#include <stddef.h>
 #if STDC_HEADERS
 #  include <stdlib.h>
-#  include <stddef.h>
 #else
 #  if HAVE_STDLIB_H
 #   include <stdlib.h>
@@ -1009,9 +1009,19 @@ static inline double STOREF(ClaireObject* o,double *x,double y)
   return y;
 }
 
-// new in v3.2: give the address of a slot
+// Keep CL_dummy exported for modules compiled with older headers.
 extern CL_EXPORT CL_INT *CL_dummy;
-#define CL_IDX(c,s) (1 + ((((CL_INT) &(((c *) CL_dummy)->s)) - (CL_INT) CL_dummy) / sizeof(OID)))  
+// Claire slots are numbered from one, in OID-sized words.
+// Clang supports offsetof on Claire's inherited, non-standard-layout types.
+#if defined(__clang__)
+#define CL_IDX(c,s) \
+  _Pragma("clang diagnostic push") \
+  _Pragma("clang diagnostic ignored \"-Winvalid-offsetof\"") \
+  (1 + offsetof(c,s) / sizeof(OID)) \
+  _Pragma("clang diagnostic pop")
+#else
+#define CL_IDX(c,s) (1 + offsetof(c,s) / sizeof(OID))
+#endif
 #define CL_ADDSLOT(c,CC,p,r,v) c->addSlot(p,r,v,CL_IDX(CC,p))  
 #define CL_ADD_SLOT(c,CC,p,PP,r,v) c->addSlot(p,r,(unsigned CL_INT)v,CL_IDX(CC,PP))
 

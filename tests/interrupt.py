@@ -8,7 +8,7 @@ import time
 from selectors import DefaultSelector, EVENT_READ
 
 
-def run(binary, compiled, stress, mode):
+def run(binary, compiled, stress, mode, stress_ready_timeout):
     args = [binary] + (["-gcstress"] if stress else [])
     if not compiled:
         args += ["-f", "init.cl", "-eval", "load(ClaireTests)"]
@@ -36,7 +36,7 @@ def run(binary, compiled, stress, mode):
                         raise RuntimeError(f"expected {marker}, got {line!r} {rest!r}")
 
                 if mode != "runtime":
-                    expect("READY", 15)
+                    expect("READY", stress_ready_timeout if stress else 15)
                 if mode in ("loop", "sleep"):
                     for _ in range(2):
                         time.sleep(0.05)
@@ -58,6 +58,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("interpreter")
 parser.add_argument("--compiled")
 parser.add_argument("--interrupts-only", action="store_true")
+parser.add_argument("--stress-ready-timeout", type=float, default=15)
 args = parser.parse_args()
 failures = 0
 modes = ["loop", "sleep", "pipe", "socket", "wait"]
@@ -69,7 +70,7 @@ for compiled, binary in [(False, args.interpreter), (True, args.compiled)]:
     for stress in (False, True):
         for mode in modes:
             try:
-                run(binary, compiled, stress, mode)
+                run(binary, compiled, stress, mode, args.stress_ready_timeout)
                 result = "OK"
             except (RuntimeError, subprocess.TimeoutExpired) as error:
                 failures += 1
