@@ -62,6 +62,60 @@
 
   document.querySelectorAll('#examples pre code').forEach(highlight);
 
+  const copyText = async (text) => {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+  };
+
+  document.querySelectorAll('pre').forEach((pre) => {
+    const code = pre.querySelector('code');
+    if (!code) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'code-wrap';
+    pre.parentNode.insertBefore(wrap, pre);
+    wrap.appendChild(pre);
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'copy-btn';
+    button.textContent = 'Copy';
+    button.setAttribute('aria-label', 'Copy code');
+    button.title = 'Copy code';
+    let timer;
+    button.addEventListener('click', async () => {
+      let text = code.textContent;
+      if (pre.closest('.quickstart')) {
+        text = text.replace(/^\$\s?/gm, '');
+      }
+      try {
+        await copyText(text.replace(/\n$/, ''));
+        button.textContent = 'Copied!';
+        button.classList.add('copied');
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          button.textContent = 'Copy';
+          button.classList.remove('copied');
+        }, 1600);
+      } catch (err) {
+        button.textContent = 'Copy failed';
+        clearTimeout(timer);
+        timer = setTimeout(() => { button.textContent = 'Copy'; }, 1600);
+      }
+    });
+    wrap.appendChild(button);
+  });
+
   const sections = document.querySelectorAll('.section');
   if (!('IntersectionObserver' in window) || !sections.length) return;
   sections.forEach((section) => {

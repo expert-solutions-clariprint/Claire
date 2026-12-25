@@ -212,6 +212,28 @@ pre { font-size: 12.5px; line-height: 1.75; color: #c9d8e8; }
 .c-prompt { color: var(--green); }
 .c-op { color: #8fb3d9; }
 
+.code-wrap { position: relative; }
+.code-wrap pre { padding-right: 86px; }
+.copy-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  padding: 5px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: rgba(13, 19, 29, 0.92);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.copy-btn:hover { color: var(--cyan); border-color: var(--cyan); background: rgba(87, 230, 255, 0.08); }
+.copy-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.copy-btn.copied { color: var(--green); border-color: var(--green); }
+
 .metrics {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
