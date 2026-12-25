@@ -997,13 +997,15 @@ static inline ClaireObject * STOREO(ClaireObject*o,ClaireObject **x,ClaireObject
 */
 static inline double STOREF(ClaireObject* o,double *x,double y)
 {
-  if (*x != y && ClRes->cWorld != 0) {
-    STOREREF(o);
-    if (!worldAdvance(ClRes->fIndex)) Cerror(37,0,0);
-    ClRes->hvfStack[ClRes->fIndex] = *x;
-    ClRes->hafStack[ClRes->fIndex] = x;
+  if (*x != y) {
+    if (ClRes->cWorld != 0) {
+      STOREREF(o);
+      if (!worldAdvance(ClRes->fIndex)) Cerror(37,0,0);
+      ClRes->hvfStack[ClRes->fIndex] = *x;
+      ClRes->hafStack[ClRes->fIndex] = x;
+    }
+    *x = y;
   }
-  *x = y;
   return y;
 }
 
