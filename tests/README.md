@@ -1,23 +1,90 @@
 # ClaireTests
 
-## Lancer les quatre suites avec Claire installé
+## Lancer toutes les suites
 
 Depuis la racine du dépôt, utiliser un environnement Unix avec Python 3,
 une installation complète de Claire (compilateur, en-têtes et bibliothèques),
 `libedit` et un compilateur C++ compatible ASan et UBSan (`g++` par défaut,
 modifiable via `CXX`).
 
-**La commande `all` ne lance pas les trois suites complémentaires.**
+Pour Claire 3.8.1, préparer les sources C++ et les objets natifs du même
+répertoire de travail, puis lancer les huit suites depuis la racine.
+
+```sh
+make tmpclaire2
+sh tests/check.sh full
+```
+
+`full` exécute les suites ci-dessous dans l'ordre et continue après l'échec
+d'une suite. Son code de sortie est non nul si une suite échoue. Pour isoler
+un échec, relancer `sh tests/check.sh NOM`. La commande historique `all`
+reste limitée aux tests de pression mémoire, d'exécution et d'interruptions.
+Utiliser `CLAIRE=/chemin/vers/bin/claire sh tests/check.sh full` pour choisir
+l'installation utilisée par `all`, `torture` et `differential`. Les autres
+suites construisent des exécutables locaux.
 
 | Commande | Ce qui est testé |
 |---|---|
 | `all` | Pression mémoire, exécution et interruptions avec le binaire installé et le module compilé |
-| `signals` | File interne des signaux C++ |
+| `torture` | Cycles, exceptions imbriquées et 100 000 opérations reproductibles, en interprété et en compilé |
+| `differential` | Comparaison des traces dans les quatre configurations, avec et sans GC forcé |
+| `signals` | Neuf contrôles de la file interne des signaux C++ |
 | `address` | Pression mémoire et interruptions en mode interprété avec AddressSanitizer |
 | `undefined` | Mêmes scénarios avec UndefinedBehaviorSanitizer |
+| `full-address` | Distribution et tests compilés avec ASan |
+| `full-undefined` | Distribution et tests compilés avec UBSan |
 
-Seule la première de ces quatre commandes utilise `CLAIRE` directement.
-Les trois autres construisent leurs propres exécutables. Pour les relier aux
+## Fiabilité et reproduction
+
+`tests/ClaireTests/reliability.cl` est chargé avec `CLAIRE_RELIABILITY=1`
+par les pilotes concernés. Les tests de signaux évitent ainsi le coût de
+chargement de ces scénarios avant `READY`.
+
+- **GC** — Un cycle de deux objets partage une référence avec une liste
+  imbriquée. Après deux collectes, puis un retour arrière et une nouvelle
+  collecte, le test vérifie les valeurs et l'identité des objets. La racine
+  précédente est conservée par le journal des modifications.
+- **Exceptions** — Une exception est levée dans le traitement d'une autre.
+  Le test vérifie les deux causes, les restaurations successives, la profondeur
+  et la réussite d'un nouveau `commit()` après trois répétitions.
+- **Backtracking** — Une pile indépendante de douze instantanés sert de
+  référence pour les choix, écritures, validations et annulations, y compris
+  après exception. Chaque étape contrôle un entier, un flottant, une référence,
+  une liste et un tableau. Une collecte explicite intervient toutes les
+  1 024 étapes. Les mondes encore ouverts sont ensuite annulés et vérifiés.
+- **Comparaison** — `differential.py` compare l'empreinte finale des deux
+  parcours longs. Pour `differential`, il compare aussi les 32 lignes
+  d'état du même parcours court en interprété et en compilé, avec et sans
+  `-gcstress`. Une sortie incomplète ou divergente entraîne un échec.
+- **Signaux** — `signals.cpp` remplit la file avec des signaux alternés
+  jusqu'à 31, 32, 33 et 128 envois. Il contrôle l'ordre, le marqueur de
+  saturation `-1` dans la dernière case et la réutilisation après vidage.
+
+La graine par défaut est 381. Pour reproduire une divergence ou raccourcir
+le parcours long, utiliser une graine de 1 à 2 147 483 646 et un nombre
+positif d'étapes. Le parcours court conserve toujours 32 étapes.
+
+```sh
+CLAIRE_TEST_SEED=381 CLAIRE_TEST_STEPS=100000 sh tests/check.sh torture
+CLAIRE_TEST_SEED=381 sh tests/check.sh differential
+```
+
+## Instrumentation complète
+
+`sh tests/check.sh sanitizers` enchaîne `full-address` et `full-undefined`.
+Chacune nécessite les sources générées par `make tmpclaire2`, les fichiers
+de `release/`, `make` et un compilateur compatible avec les options de g++.
+`tests/instrument.sh` crée une distribution temporaire par outil. Le pilote
+C++ applique le même instrumenteur lors de la compilation et de l'édition de
+liens du noyau, de la console, des modules standard, du compilateur Claire et
+du C++ généré pour ClaireTests. La distribution système reste inchangée.
+Chaque version exécute les tests de pression mémoire, d'interruptions,
+de torture et de comparaison. Un diagnostic de l'instrumenteur arrête le
+processus concerné.
+
+## Variante avec les objets d'une installation existante
+
+Pour relier `signals`, `address` et `undefined` aux
 bibliothèques installées, utiliser les sources du dépôt correspondant à la
 version installée et à son architecture. Il faut aussi l’objet d’initialisation
 `sclaire-s.o` du répertoire de compilation de la distribution. Si ce répertoire
@@ -39,6 +106,9 @@ distribution, définir `export CLAIRE_INIT_OBJ=/chemin/vers/sclaire-s.o`.
   "$CLAIRE" -eval 'printf("Claire ~A\n",release())' -q
 
   sh tests/check.sh all
+  sh tests/check.sh torture
+  sh tests/check.sh differential
+  sh tests/check.sh sanitizers
 
   # Isoler les objets installés de ceux d’une autre compilation du dépôt.
   work=$(mktemp -d "/tmp/ClaireTests.XXXXXX")
@@ -62,7 +132,7 @@ distribution, définir `export CLAIRE_INIT_OBJ=/chemin/vers/sclaire-s.o`.
 ```
 
 Le bloc s’arrête au premier échec et supprime le répertoire temporaire à la
-sortie. Seul `Kernel.cpp` est instrumenté dans les suites ASan et UBSan.
+sortie. Les modes `address` et `undefined` instrumentent uniquement `Kernel.cpp`.
 Sous `-gcstress`, ces deux noyaux instrumentés disposent de 60 secondes
 pour atteindre `READY`, contre 15 secondes habituellement. Le délai de
 réponse à chaque signal reste de 0,8 seconde.
