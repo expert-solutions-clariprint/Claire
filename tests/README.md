@@ -1,18 +1,83 @@
 # ClaireTests
 
-Depuis la racine du dépôt, sélectionner le binaire installé à tester.
-Par défaut le script utilise le premier `claire` du PATH.
+## Lancer les quatre suites avec Claire installé
+
+Depuis la racine du dépôt, utiliser un environnement Unix avec Python 3,
+une installation complète de Claire (compilateur, en-têtes et bibliothèques),
+`libedit` et un compilateur C++ compatible ASan et UBSan (`g++` par défaut,
+modifiable via `CXX`).
+
+**La commande `all` ne lance pas les trois suites complémentaires.**
+
+| Commande | Ce qui est testé |
+|---|---|
+| `all` | Pression mémoire, exécution et interruptions avec le binaire installé et le module compilé |
+| `signals` | File interne des signaux C++ |
+| `address` | Pression mémoire et interruptions en mode interprété avec AddressSanitizer |
+| `undefined` | Mêmes scénarios avec UndefinedBehaviorSanitizer |
+
+Seule la première de ces quatre commandes utilise `CLAIRE` directement.
+Les trois autres construisent leurs propres exécutables. Pour les relier aux
+bibliothèques installées, utiliser les sources du dépôt correspondant à la
+version installée et à son architecture. Il faut aussi l’objet d’initialisation
+`sclaire-s.o` du répertoire de compilation de la distribution. Si ce répertoire
+n’est plus disponible, exécuter `make tmpclaire2` dans le dépôt correspondant
+pour générer l’objet équivalent `csrc/claire-s.o`.
+
+Le bloc suivant sélectionne le premier `claire` du `PATH` par défaut.
+Pour choisir une autre installation, définir au préalable
+`export CLAIRE=/chemin/vers/bin/claire`. Pour réutiliser l’objet de la
+distribution, définir `export CLAIRE_INIT_OBJ=/chemin/vers/sclaire-s.o`.
 
 ```sh
-CLAIRE=/chemin/vers/bin/claire sh tests/check.sh all
-sh tests/check.sh interrupts
+(
+  set -eu
+  CLAIRE=${CLAIRE:-$(command -v claire)}
+  export CLAIRE
+  prefix=$(python3 -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).resolve().parents[1])' "$CLAIRE")
+  echo "Installation : $prefix"
+  "$CLAIRE" -eval 'printf("Claire ~A\n",release())' -q
+
+  sh tests/check.sh all
+
+  # Isoler les objets installés de ceux d’une autre compilation du dépôt.
+  work=$(mktemp -d "/tmp/ClaireTests.XXXXXX")
+  trap 'rm -rf "$work"' EXIT
+  mkdir "$work/kernel" "$work/console" "$work/csrc"
+  cp -R tests "$work/"
+  cp kernel/Kernel.cpp "$work/kernel/"
+  cp console/clConsole.cpp "$work/console/"
+  ln -s "$prefix/include" "$work/include"
+  ln -s "$prefix/lib/Console.o" "$work/console/clConsole.o"
+  for module in Core Generate Language Optimize Reader Serialize; do
+    ln -s "$prefix/lib/$module.o" "$work/csrc/"
+  done
+  cp "${CLAIRE_INIT_OBJ:-csrc/claire-s.o}" "$work/csrc/claire-s.o"
+
+  cd "$work"
+  sh tests/check.sh signals
+  sh tests/check.sh address
+  sh tests/check.sh undefined
+)
 ```
 
-Le script copie les sources dans un répertoire temporaire, exécute
-`claire -cm` dans le dossier ClaireTests et lance les mêmes scénarios
-en mode interprété puis compilé, avec et sans `-gcstress`.
-Il faut Python 3, un environnement Unix et une installation de Claire
-avec son compilateur, ses en-têtes et ses bibliothèques.
+Le bloc s’arrête au premier échec et supprime le répertoire temporaire à la
+sortie. Seul `Kernel.cpp` est instrumenté dans les suites ASan et UBSan.
+Sous `-gcstress`, ces deux noyaux instrumentés disposent de 60 secondes
+pour atteindre `READY`, contre 15 secondes habituellement. Le délai de
+réponse à chaque signal reste de 0,8 seconde.
+
+## Exécuter une partie de la suite
+
+```sh
+sh tests/check.sh interrupts
+sh tests/check.sh pressure
+```
+
+Ces deux commandes utilisent aussi `CLAIRE`. Le script copie les sources dans
+un répertoire temporaire et exécute `claire -cm` dans le dossier ClaireTests.
+Les interruptions sont testées en mode interprété puis compilé, avec et sans
+`-gcstress`. Les tests de pression mémoire s’exécutent sans `-gcstress`.
 
 Pour exécuter uniquement les tests sans signaux externes dans Claire :
 
@@ -27,14 +92,6 @@ effectue 200 000 itérations en mode normal et 2 000 sous GC forcé.
 Le pilote Python isole chaque scénario, envoie les signaux après READY
 et vérifie les délais et le marqueur PASS. Un échec entraîne un code
 de sortie non nul.
-
-Après `make tmpclaire2`, les commandes complémentaires
-`sh tests/check.sh signals`, `sh tests/check.sh address` et
-`sh tests/check.sh undefined` testent respectivement la file interne
-C++ et le module interprété avec le noyau instrumenté par ASan ou UBSan.
-Sous `-gcstress`, ces deux noyaux instrumentés disposent de 60 secondes
-pour atteindre `READY`, contre 15 secondes habituellement. Le délai de
-réponse à chaque signal reste de 0,8 seconde.
 
 ## Protection des listes temporaires
 
